@@ -12,6 +12,7 @@ DB (SQLite/Postgres), Redis, ou dict em memória.
 
 Dict em memória keyed por `session_id`, encapsulado em
 `InMemorySessionStore` com interface mínima (`get`, `append`).
+A instância vive em `app.state.store` (criada por `create_app()`), em vez de variável de módulo, para que cada `TestClient(create_app())` em testes obtenha um store independente.
 
 ## Consequências
 

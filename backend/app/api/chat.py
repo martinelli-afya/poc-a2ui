@@ -19,6 +19,10 @@ def post_chat(req: ChatRequest, store: InMemorySessionStore = Depends(get_store)
     return ChatResponse(response=TextResponse(content=reply_text))
 
 
+# NOTE: POC-only debug route exposing session history without auth.
+# Used by tests (test_history_persists_across_requests) to introspect state.
+# Before any deployment beyond local dev, gate this with a DEBUG env flag
+# or remove entirely. See ADR 0004 (auth/persistence are out of POC scope).
 @router.get("/debug/sessions/{session_id}")
 def get_debug_session(session_id: str, store: InMemorySessionStore = Depends(get_store)):
     return [m.model_dump() for m in store.get(session_id)]
