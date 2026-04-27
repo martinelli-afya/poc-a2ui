@@ -16,5 +16,6 @@ test:           ## run backend and frontend tests
 	cd backend && uv run pytest
 	cd frontend && npm test -- --run
 
-clean:          ## remove venvs, node_modules, build artifacts
-	rm -rf backend/.venv frontend/node_modules frontend/dist
+clean:          ## remove venvs, node_modules, build/cache artifacts
+	rm -rf backend/.venv backend/__pycache__ backend/.pytest_cache backend/.ruff_cache \
+	       frontend/node_modules frontend/dist frontend/.vite

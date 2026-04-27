@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────┐         ┌─────────────────────────┐         ┌──────────┐
-│  Frontend (React)    │  HTTPS  │  Backend (FastAPI)      │  HTTPS  │ OpenAI   │
+│  Frontend (React)    │  HTTP   │  Backend (FastAPI)      │  HTTPS  │ OpenAI   │
 │                      │ ◄─────► │                         │ ◄─────► │ API      │
 │  • Chat UI           │  JSON   │  • /chat endpoint       │         │ (gpt-4o) │
 │  • A2UI renderer     │         │  • LangChain agent      │         │          │
