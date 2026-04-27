@@ -6,7 +6,7 @@ ficar em sincronia** com este — ver ADR 0003.
 """
 from typing import Final
 
-ALLOWED_COMPONENT_TYPES: Final[set[str]] = {
+ALLOWED_COMPONENT_TYPES: Final[frozenset[str]] = frozenset({
     "Column",
     "Text",
     "TextField",
@@ -16,6 +16,6 @@ ALLOWED_COMPONENT_TYPES: Final[set[str]] = {
     "Checkbox",
     "DateTimeInput",
     "Button",
-}
+})
 
 A2UI_VERSION: Final[str] = "0.8"
