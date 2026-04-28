@@ -30,7 +30,7 @@ describe('Renderer', () => {
     expect(screen.getByText(/root/i)).toBeInTheDocument()
   })
 
-  it('limits recursion depth to avoid runaway cycles', () => {
+  it('renders without throwing on cyclic payload (depth guard verified once Task 9 widgets land)', () => {
     const cyclic: A2UIPayload = {
       a2ui_version: '0.8',
       surfaceId: 'c',

@@ -9,6 +9,8 @@ Compose etc.). Usar a SDK React seria o caminho rápido e "production":
 componentes prontos, atualizações automáticas com a evolução do
 protocolo, theming pronto.
 
+**Versão alvo**: A2UI v0.8 (Public Preview, baseline 2026-04-27).
+
 ## Decisão
 
 Implementar renderer próprio. ~250 linhas, mapeando 9 tipos do v0.8

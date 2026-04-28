@@ -48,7 +48,14 @@ export function createFormState(initial: DataModel): FormState {
   }
 }
 
-/** Hook que re-renderiza quando o FormState muda. */
+/**
+ * Hook que re-renderiza quando o FormState muda.
+ *
+ * Por simplicidade, qualquer mudança no FormState dispara re-render em
+ * todos os subscribers (não há filtro por path). Para um form com ~9
+ * campos isso é negligível. Se o catálogo crescer e isso virar problema,
+ * substituir por `useSyncExternalStore` com selector por path.
+ */
 export function useFormStateValue(formState: FormState, path: string): [unknown, (v: unknown) => void] {
   const [, force] = useState(0)
   useEffect(() => formState.subscribe(() => force(x => x + 1)), [formState])

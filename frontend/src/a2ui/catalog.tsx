@@ -17,7 +17,7 @@ export type WidgetComponent = React.ComponentType<WidgetProps<unknown>>
  * Boundary de segurança: o renderer SÓ renderiza tipos presentes aqui.
  * Tipos desconhecidos viram placeholder vermelho (não quebram a UI).
  *
- * Manter em sincronia com `backend/app/a2ui/catalog.py`.
+ * Manter em sincronia com `backend/app/a2ui/catalog.py` — ver ADR 0003.
  */
 export const CATALOG: Record<string, WidgetComponent> = {
   // populated in Task 9

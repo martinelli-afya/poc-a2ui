@@ -11,9 +11,12 @@ type Props = {
 }
 
 export function Renderer({ payload, onSubmit }: Props) {
+  // Re-cria FormState apenas quando muda o surface (não a cada nova mensagem
+  // do servidor com dataModelUpdate parcial). Garante que edições do médico
+  // não sejam sobrescritas por updates incrementais do mesmo form.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   const formState = useMemo(
     () => createFormState(payload.dataModelUpdate),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [payload.surfaceId],
   )
 
@@ -21,7 +24,7 @@ export function Renderer({ payload, onSubmit }: Props) {
     const map = new Map<string, Component>()
     for (const c of payload.surfaceUpdate.components) map.set(c.id, c)
     return map
-  }, [payload])
+  }, [payload.surfaceUpdate.components])
 
   const root = componentsById.get(payload.beginRendering.root)
   if (!root) {

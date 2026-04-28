@@ -11,6 +11,10 @@ type Props = {
 
 export function MessageBubble({ message, onRetry, onFormSubmit }: Props) {
   if (message.kind === 'a2ui') {
+    // `message.payload` is typed as `Record<string, unknown>` in DisplayMessage
+    // because postChat returns unvalidated JSON. The backend already validates
+    // via Pydantic before returning, so the shape is trusted at runtime.
+    // Runtime validation at the API boundary (Zod) is deferred to Task 10.
     const payload = message.payload as unknown as A2UIPayload
     return (
       <div className="w-full">
