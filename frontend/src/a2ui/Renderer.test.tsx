@@ -17,9 +17,18 @@ const minimalPayload: A2UIPayload = {
 }
 
 describe('Renderer', () => {
-  it('renders unknown component as placeholder when catalog is empty', () => {
-    render(<Renderer payload={minimalPayload} onSubmit={() => {}} />)
-    // catalog has no widgets yet → both root and child show placeholder
+  it('renders unknown component type as placeholder', () => {
+    const unknownPayload: A2UIPayload = {
+      ...minimalPayload,
+      surfaceUpdate: {
+        components: [
+          { id: 'root', component: { Column: { children: ['mystery'] } } },
+          // @ts-expect-error – intentionally unknown type for this test
+          { id: 'mystery', component: { UnknownWidget: { foo: 'bar' } } },
+        ],
+      },
+    }
+    render(<Renderer payload={unknownPayload} onSubmit={() => {}} />)
     const placeholders = screen.getAllByText(/não suportado/i)
     expect(placeholders.length).toBeGreaterThanOrEqual(1)
   })

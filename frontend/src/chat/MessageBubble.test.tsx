@@ -22,11 +22,11 @@ describe('MessageBubble', () => {
     expect(onRetry).toHaveBeenCalledOnce()
   })
 
-  it('renders A2UI placeholder when catalog is empty', () => {
+  it('renders A2UI placeholder for unknown component type', () => {
     const payload = {
       a2ui_version: '0.8',
       surfaceId: 'x',
-      surfaceUpdate: { components: [{ id: 'r', component: { Text: { text: 'hi' } } }] },
+      surfaceUpdate: { components: [{ id: 'r', component: { UnknownWidget: { text: 'hi' } } }] },
       dataModelUpdate: {},
       beginRendering: { surfaceId: 'x', root: 'r' },
     }

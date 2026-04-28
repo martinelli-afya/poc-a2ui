@@ -1,5 +1,14 @@
 import type { Component } from './types'
 import type { FormState } from './FormState'
+import { ColumnLayout } from './widgets/ColumnLayout'
+import { TextDisplay } from './widgets/TextDisplay'
+import { TextField } from './widgets/TextField'
+import { NumberInput } from './widgets/NumberInput'
+import { SelectField } from './widgets/SelectField'
+import { RadioGroupField } from './widgets/RadioGroupField'
+import { CheckboxField } from './widgets/CheckboxField'
+import { DateTimeField } from './widgets/DateTimeField'
+import { ButtonAction } from './widgets/ButtonAction'
 
 export type WidgetProps<P = unknown> = {
   id: string
@@ -20,7 +29,15 @@ export type WidgetComponent = React.ComponentType<WidgetProps<unknown>>
  * Manter em sincronia com `backend/app/a2ui/catalog.py` — ver ADR 0003.
  */
 export const CATALOG: Record<string, WidgetComponent> = {
-  // populated in Task 9
+  Column: ColumnLayout as WidgetComponent,
+  Text: TextDisplay as WidgetComponent,
+  TextField: TextField as WidgetComponent,
+  NumberInput: NumberInput as WidgetComponent,
+  Select: SelectField as WidgetComponent,
+  RadioGroup: RadioGroupField as WidgetComponent,
+  Checkbox: CheckboxField as WidgetComponent,
+  DateTimeInput: DateTimeField as WidgetComponent,
+  Button: ButtonAction as WidgetComponent,
 }
 
 export function getWidget(component: Component): WidgetComponent | null {
