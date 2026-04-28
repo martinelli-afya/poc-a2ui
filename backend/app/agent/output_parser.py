@@ -40,13 +40,23 @@ _FENCE_RE = re.compile(r"```(?:json)?\s*(.+?)\s*```", re.DOTALL)
 
 
 def _extract_json_candidate(raw: str) -> str | None:
-    """Devolve string JSON candidata, ou None se nada parece JSON."""
+    """Devolve string JSON candidata, ou None se nada parece JSON.
+
+    Procura, em ordem:
+    1. Bloco markdown ```json ... ``` (mais explícito).
+    2. Primeira '{' em qualquer posição do texto, deixando que o decoder
+       JSON ignore trailing chars via raw_decode (tolera texto após o JSON).
+
+    Se a LLM escreve "Aqui o formulário: {...}" (texto antes do JSON, sem
+    fence), caímos no caso (2) e funciona.
+    """
     stripped = raw.strip()
     fence_match = _FENCE_RE.search(stripped)
     if fence_match:
         return fence_match.group(1).strip()
-    if stripped.startswith("{"):
-        return stripped
+    brace_pos = stripped.find("{")
+    if brace_pos != -1:
+        return stripped[brace_pos:]
     return None
 
 
@@ -56,11 +66,13 @@ def parse_llm_output(raw: str) -> ParseResult:
         return ParseResult(kind="text", text=raw)
 
     try:
-        parsed = json.loads(candidate)
+        parsed, _end_idx = json.JSONDecoder().raw_decode(candidate)
     except json.JSONDecodeError as e:
-        # Started with `{` (or fenced) but malformed — likely a half-formed
-        # A2UI attempt. Surface as ParseError so the agent can retry.
-        if candidate.lstrip().startswith("{") and "a2ui_version" in candidate:
+        # Candidato continha `{` (ou estava em fence) mas o JSON é malformado —
+        # provavelmente A2UI parcial. Levanta ParseError para retry.
+        # Procuramos a chave entre aspas (`"a2ui_version"`) para reduzir
+        # falso positivo em prosa que apenas mencione "a2ui_version" como palavra.
+        if '"a2ui_version"' in candidate:
             raise ParseError("malformed JSON in candidate A2UI payload", raw, e) from e
         return ParseResult(kind="text", text=raw)
 

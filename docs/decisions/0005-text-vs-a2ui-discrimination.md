@@ -26,8 +26,11 @@ Heurística simples no `output_parser.py`:
 
 - Sem necessidade de ferramentas avançadas (function calling, structured
   output) — funciona em qualquer LLM.
-- Robusto a quirks comuns: LLM envolver JSON em markdown, LLM escrever
-  texto antes do JSON.
+- Robusto a quirks comuns: LLM envolver JSON em markdown ```json``` /
+  ``` (com ou sem language tag); LLM escrever texto antes ou depois
+  do JSON; LLM omitir markdown e mandar JSON no meio do texto.
+  Esses três cenários são cobertos por `_extract_json_candidate` +
+  `JSONDecoder.raw_decode`.
 
 **Negativas**
 

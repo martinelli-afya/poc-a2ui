@@ -61,3 +61,36 @@ def test_text_starting_with_brace_but_not_json_treated_as_text():
     result = parse_llm_output(raw)
     assert result.kind == "text"
     assert result.text == raw
+
+
+def test_empty_string_treated_as_text():
+    result = parse_llm_output("")
+    assert result.kind == "text"
+    assert result.text == ""
+
+
+def test_whitespace_only_treated_as_text():
+    result = parse_llm_output("   \n  \n  ")
+    assert result.kind == "text"
+    assert result.text == "   \n  \n  "
+
+
+def test_text_before_unfenced_json_extracts_a2ui():
+    raw = '''Aqui o formulário:
+
+{"a2ui_version":"0.8","surfaceId":"s","surfaceUpdate":{"components":[{"id":"r","component":{"Text":{"text":"hi"}}}]},"dataModelUpdate":{},"beginRendering":{"surfaceId":"s","root":"r"}}'''
+    result = parse_llm_output(raw)
+    assert result.kind == "a2ui"
+
+
+def test_text_after_unfenced_json_still_extracts_a2ui():
+    raw = '''{"a2ui_version":"0.8","surfaceId":"s","surfaceUpdate":{"components":[{"id":"r","component":{"Text":{"text":"hi"}}}]},"dataModelUpdate":{},"beginRendering":{"surfaceId":"s","root":"r"}} Espero que ajude!'''
+    result = parse_llm_output(raw)
+    assert result.kind == "a2ui"
+
+
+def test_prose_mentioning_braces_but_no_json_treated_as_text():
+    raw = "O preço final ficou em {valor}, ok?"
+    result = parse_llm_output(raw)
+    assert result.kind == "text"
+    assert result.text == raw
