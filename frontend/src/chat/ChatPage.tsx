@@ -8,12 +8,16 @@ export function ChatPage() {
   const { messages, send, retryLast, isSending } = useChat()
   const [draft, setDraft] = useState('')
 
-  const onSubmit = (e?: FormEvent) => {
-    if (e) e.preventDefault()
+  const submitDraft = () => {
     const text = draft.trim()
     if (!text || isSending) return
     setDraft('')
     void send(text)
+  }
+
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    submitDraft()
   }
 
   return (
@@ -26,7 +30,7 @@ export function ChatPage() {
       <div className="flex-1 space-y-3 overflow-y-auto pb-4">
         {messages.map((m, i) => (
           <MessageBubble
-            key={i}
+            key={m.id}
             message={m}
             onRetry={i === messages.length - 1 ? retryLast : undefined}
           />
@@ -40,6 +44,7 @@ export function ChatPage() {
 
       <form onSubmit={onSubmit} className="flex gap-2">
         <Textarea
+          aria-label="Mensagem para o agente"
           value={draft}
           onChange={e => setDraft(e.target.value)}
           placeholder="Digite sua pergunta..."
@@ -48,7 +53,7 @@ export function ChatPage() {
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              onSubmit()
+              submitDraft()
             }
           }}
         />
