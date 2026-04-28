@@ -33,6 +33,14 @@ export function ChatPage() {
             key={m.id}
             message={m}
             onRetry={i === messages.length - 1 ? retryLast : undefined}
+            onFormSubmit={(surfaceId, dataModel) => {
+              void send({
+                type: 'action',
+                action_name: 'submit_form',
+                surfaceId,
+                dataModel,
+              })
+            }}
           />
         ))}
         {messages.length === 0 && (

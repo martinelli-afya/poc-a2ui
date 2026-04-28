@@ -22,8 +22,15 @@ describe('MessageBubble', () => {
     expect(onRetry).toHaveBeenCalledOnce()
   })
 
-  it('renders A2UI placeholder for now', () => {
-    render(<MessageBubble message={{ id: 'test-4', kind: 'a2ui', role: 'assistant', payload: {} }} />)
-    expect(screen.getByText(/A2UI form/)).toBeInTheDocument()
+  it('renders A2UI placeholder when catalog is empty', () => {
+    const payload = {
+      a2ui_version: '0.8',
+      surfaceId: 'x',
+      surfaceUpdate: { components: [{ id: 'r', component: { Text: { text: 'hi' } } }] },
+      dataModelUpdate: {},
+      beginRendering: { surfaceId: 'x', root: 'r' },
+    }
+    render(<MessageBubble message={{ id: 'm1', kind: 'a2ui', role: 'assistant', payload }} />)
+    expect(screen.getByText(/não suportado/i)).toBeInTheDocument()
   })
 })

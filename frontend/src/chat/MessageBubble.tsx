@@ -1,18 +1,23 @@
 import { cn } from '@/lib/utils'
 import type { DisplayMessage } from './useChat'
+import { Renderer } from '@/a2ui/Renderer'
+import type { A2UIPayload } from '@/a2ui/types'
 
 type Props = {
   message: DisplayMessage
   onRetry?: () => void
+  onFormSubmit?: (surfaceId: string, dataModel: Record<string, unknown>) => void
 }
 
-export function MessageBubble({ message, onRetry }: Props) {
+export function MessageBubble({ message, onRetry, onFormSubmit }: Props) {
   if (message.kind === 'a2ui') {
-    // Renderer is plugged in Task 8 — for now show a placeholder so this file
-    // doesn't break before A2UI lands.
+    const payload = message.payload as unknown as A2UIPayload
     return (
-      <div className="rounded-lg bg-slate-100 p-3 text-sm text-slate-600 italic">
-        [A2UI form — renderer not yet wired]
+      <div className="w-full">
+        <Renderer
+          payload={payload}
+          onSubmit={(_actionName, dataModel) => onFormSubmit?.(payload.surfaceId, dataModel)}
+        />
       </div>
     )
   }
