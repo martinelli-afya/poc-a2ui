@@ -5,6 +5,7 @@ A discriminação é feita em `output_parser.parse_llm_output`.
 
 ADR 0008 explica por que LangChain (não openai-python direto).
 """
+import json
 import os
 from langchain_core.messages import (
     AIMessage,
@@ -38,6 +39,10 @@ def _to_langchain_messages(history: list[Message]) -> list[BaseMessage]:
         content = m.content
         if isinstance(content, dict) and content.get("type") == "action":
             content = serialize_action_message(content)
+        elif isinstance(content, dict):
+            # Assistant A2UI payload from earlier turn; serialize as JSON
+            # (not str(content) — that produces Python repr, not valid JSON)
+            content = json.dumps(content, ensure_ascii=False)
         elif not isinstance(content, str):
             content = str(content)
 

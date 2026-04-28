@@ -13,7 +13,7 @@ os valores e continua a conversa.
 ## Stack
 
 - **Backend**: Python 3.12 · FastAPI · LangChain · OpenAI
-- **Frontend**: React 18 · Vite · TypeScript · Tailwind · shadcn-ui
+- **Frontend**: React 19 · Vite · TypeScript · Tailwind · shadcn-ui
 - **Protocolo**: A2UI v0.8 (subset)
 
 ## Pré-requisitos

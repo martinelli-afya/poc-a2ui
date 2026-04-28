@@ -9,6 +9,9 @@ import type { WidgetProps } from '../catalog'
 import type { DateTimeInputProps } from '../types'
 
 export function DateTimeField({ id, props, formState }: WidgetProps<DateTimeInputProps>) {
+  // POC v1: only the date picker is wired. `enable_date` and `enable_time`
+  // are accepted for protocol parity but ignored at render time. Time-of-day
+  // selection is a v2 follow-up if a form actually needs it.
   const [value, setValue] = useFormStateValue(formState, props.value.path)
   const date = value ? parseISO(value as string) : undefined
 
