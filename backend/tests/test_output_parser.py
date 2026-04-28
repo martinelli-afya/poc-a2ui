@@ -94,3 +94,32 @@ def test_prose_mentioning_braces_but_no_json_treated_as_text():
     result = parse_llm_output(raw)
     assert result.kind == "text"
     assert result.text == raw
+
+
+def test_column_children_as_dicts_raises_parse_error():
+    """Regression: Gemma 4B emits Column.children as list[dict] (full component
+    objects) instead of list[str] (id references).  This triggers a TypeError
+    ('unhashable type: dict') inside the Pydantic model_validator when checking
+    `child_id not in id_set`.  The parser must catch TypeError the same way it
+    catches ValidationError and raise a ParseError so the retry path is taken.
+    """
+    raw = """{
+      "a2ui_version": "0.8",
+      "surfaceId": "s1",
+      "surfaceUpdate": {"components": [
+        {
+          "id": "root",
+          "component": {
+            "Column": {
+              "children": [
+                {"id": "child1", "component": {"Text": {"text": "hello"}}}
+              ]
+            }
+          }
+        }
+      ]},
+      "dataModelUpdate": {},
+      "beginRendering": {"surfaceId": "s1", "root": "root"}
+    }"""
+    with pytest.raises(ParseError):
+        parse_llm_output(raw)

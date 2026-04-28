@@ -81,7 +81,11 @@ def parse_llm_output(raw: str) -> ParseResult:
 
     try:
         A2UIPayload.model_validate(parsed)
-    except ValidationError as e:
+    except (ValidationError, TypeError) as e:
+        # TypeError can escape Pydantic when the LLM emits wrong structural
+        # types (e.g. Column.children as list[dict] instead of list[str]),
+        # causing unhashable-type errors inside model validators before
+        # Pydantic can wrap them.  Treat those the same as a ValidationError.
         raise ParseError("A2UI payload failed schema validation", raw, e) from e
 
     return ParseResult(kind="a2ui", payload=parsed)

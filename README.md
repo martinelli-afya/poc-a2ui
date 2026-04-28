@@ -50,3 +50,22 @@ make dev
 Se você é novo em A2UI: leia `docs/a2ui-protocol.md`.
 Se você quer entender o agente: leia `docs/agent-design.md`.
 Se você quer mexer no código: leia o README do subprojeto.
+
+## Como funciona (visão de 30 segundos)
+
+1. Médico digita uma pergunta no front.
+2. Backend pega o histórico da sessão e manda para a OpenAI via LangChain.
+3. A LLM decide: responder em texto ou gerar um payload A2UI.
+4. Backend valida o JSON A2UI (Pydantic). Se inválido, faz 1 retry.
+5. Frontend renderiza: texto vira bolha, A2UI vira formulário interativo.
+6. Médico preenche o form → backend serializa como prosa → LLM continua.
+
+Detalhes em [`docs/data-flow.md`](docs/data-flow.md).
+
+## Status
+
+POC educativo. Não use em produção sem revisão de:
+- Auth/autorização (atualmente sem).
+- Persistência (sessões em memória somem com restart).
+- Compliance LGPD/HIPAA para dados clínicos reais.
+- Rate limiting.
