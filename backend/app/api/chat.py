@@ -8,7 +8,7 @@ from app.models import (
     TextResponse,
 )
 from app.sessions.store import InMemorySessionStore
-from app.agent.graph import run_agent, build_chat_model
+from app.agent.graph import run_agent
 from app.agent.output_parser import ParseError, parse_llm_output
 
 logger = logging.getLogger(__name__)
@@ -43,7 +43,11 @@ def _process_llm_output(history: list[Message], raw: str, *, retried: bool = Fal
             Message(role="assistant", content=raw),
             Message(role="user", content=_RETRY_PROMPT.format(error=err.validation_error)),
         ]
-        retry_raw = run_agent(retry_history)
+        try:
+            retry_raw = run_agent(retry_history)
+        except Exception:
+            logger.exception("LLM call failed during A2UI retry")
+            return None  # caller envia _FAILURE_TEXT
         return _process_llm_output(retry_history, retry_raw, retried=True)
 
 
@@ -54,7 +58,7 @@ def post_chat(req: ChatRequest, store: InMemorySessionStore = Depends(get_store)
 
     try:
         raw = run_agent(history)
-    except Exception as e:
+    except Exception:
         logger.exception("LLM call failed")
         text = "Estou com instabilidade pra falar com a IA. Tenta de novo daqui a pouco."
         store.append(req.session_id, Message(role="assistant", content=text))
@@ -76,7 +80,7 @@ def post_chat(req: ChatRequest, store: InMemorySessionStore = Depends(get_store)
 
 
 # NOTE: POC-only debug route exposing session history without auth.
-# Used by tests (test_history_persists_across_requests) to introspect state.
+# Used by tests (test_history_persists) to introspect state.
 # Before any deployment beyond local dev, gate this with a DEBUG env flag
 # or remove entirely. See ADR 0004 (auth/persistence are out of POC scope).
 @router.get("/debug/sessions/{session_id}")

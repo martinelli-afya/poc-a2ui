@@ -89,6 +89,10 @@ def serialize_action_message(action_payload: dict) -> str:
 
     Entrada: ``{"type":"action","action_name":"submit_form","surfaceId":"...","dataModel":{...}}``
     Saída: texto humano linha-a-linha.
+
+    Assume valores escalares no dataModel (sub-objetos ou listas serão
+    renderizados via str() padrão do Python — é responsabilidade do schema
+    A2UI v0.8 garantir dataModel plano).
     """
     surface_id = action_payload.get("surfaceId", "<unknown>")
     data = action_payload.get("dataModel", {})

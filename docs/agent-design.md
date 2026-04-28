@@ -20,6 +20,8 @@ Histórico (Message[]) ─► _to_langchain_messages ─► [System, Human, AI, 
                                                         validar      retry x1
 ```
 
+> A orquestração do retry (1 tentativa adicional quando A2UI vem inválido) vive em `app/api/chat.py:_process_llm_output`, NÃO em `agent/`. O agente é "burro" — só faz a chamada à LLM. A inteligência de retry é responsabilidade da camada de API.
+
 ## System prompt
 
 Vive em `backend/app/agent/prompts.py:SYSTEM_PROMPT`. Versionado em
