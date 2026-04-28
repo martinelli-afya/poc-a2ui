@@ -1,4 +1,4 @@
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { Calendar as CalendarIcon } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
 import { Label } from '@/components/ui/label'
@@ -10,7 +10,7 @@ import type { DateTimeInputProps } from '../types'
 
 export function DateTimeField({ id, props, formState }: WidgetProps<DateTimeInputProps>) {
   const [value, setValue] = useFormStateValue(formState, props.value.path)
-  const date = value ? new Date(value as string) : undefined
+  const date = value ? parseISO(value as string) : undefined
 
   return (
     <div className="space-y-1">

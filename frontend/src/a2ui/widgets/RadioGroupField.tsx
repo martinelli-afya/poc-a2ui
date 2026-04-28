@@ -13,7 +13,7 @@ export function RadioGroupField({ id, props, formState }: WidgetProps<RadioGroup
         {props.required && <span className="text-red-600"> *</span>}
       </Label>
       <RadioGroup
-        value={(value as string) ?? undefined}
+        value={(value as string | null | undefined) ?? ''}
         onValueChange={(v: string) => setValue(v)}
       >
         {props.options.map(opt => (
