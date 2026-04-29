@@ -94,4 +94,14 @@ describe('FormState', () => {
     fs.set('/prescription/dose', 750)
     expect(fs.snapshot().other).toEqual({ kept: true })
   })
+
+  it('overwrites a non-object intermediate when forced to', () => {
+    // Documenta o comportamento: a invariante "intermediários são dicts" é
+    // mantida pelo backend (_resolve_path rejeita estruturas quebradas).
+    // Se ainda assim chegar um intermediário escalar/array, setByPath
+    // silenciosamente substitui por {}.
+    const fs = createFormState({ prescription: 'amox' })
+    fs.set('/prescription/medication', 'Losartana')
+    expect(fs.snapshot()).toEqual({ prescription: { medication: 'Losartana' } })
+  })
 })

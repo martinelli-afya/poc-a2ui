@@ -64,3 +64,34 @@ def test_required_keys_subset_of_data_keys():
     assert "durationUnit" not in REQUIRED_KEYS
     for k in ("medication", "dose", "doseUnit", "frequency", "route"):
         assert k in REQUIRED_KEYS
+
+
+def test_vocabularies_snapshot():
+    """Pinning literal das listas controladas.
+
+    Defesa contra drift backend↔frontend: o widget React em
+    `frontend/src/a2ui/widgets/Prescription.tsx` espelha esses valores
+    manualmente (ADR 0003). Quando alterar este snapshot, atualize
+    também o widget e o `system-prompt-v2.md` se necessário.
+    """
+    assert FREQUENCIES == (
+        "1x ao dia",
+        "2x ao dia (12/12h)",
+        "3x ao dia (8/8h)",
+        "4x ao dia (6/6h)",
+        "de 4 em 4 horas",
+        "SOS (se necessário)",
+        "dose única",
+    )
+    assert ROUTES == (
+        "Oral",
+        "Sublingual",
+        "Endovenosa (IV)",
+        "Intramuscular (IM)",
+        "Subcutânea (SC)",
+        "Tópica",
+        "Inalatória",
+        "Retal",
+    )
+    assert DOSE_UNITS == ("mg", "g", "mcg", "ml", "UI", "gotas", "comprimido(s)")
+    assert DURATION_UNITS == ("dias", "semanas", "meses", "uso contínuo")

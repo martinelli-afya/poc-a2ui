@@ -72,4 +72,13 @@ describe('Prescription widget', () => {
     expect(PRESCRIPTION_FREQUENCIES).toContain('3x ao dia (8/8h)')
     expect(PRESCRIPTION_ROUTES).toContain('Oral')
   })
+
+  it('updates frequency when an option is selected from the dropdown', async () => {
+    const fs = renderWidget({ prescription: {} })
+    // shadcn Select expõe trigger como combobox.
+    await userEvent.click(screen.getByRole('combobox', { name: /Frequência/ }))
+    await userEvent.click(screen.getByRole('option', { name: '3x ao dia (8/8h)' }))
+    const sub = (fs.snapshot() as { prescription: { frequency: string } }).prescription
+    expect(sub.frequency).toBe('3x ao dia (8/8h)')
+  })
 })

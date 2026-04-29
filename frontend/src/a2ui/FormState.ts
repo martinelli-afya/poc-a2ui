@@ -44,6 +44,10 @@ function setByPath(data: DataModel, path: string, value: unknown): DataModel {
     return { ...data, [parts[0]!]: value }
   }
   // Walk imutável criando objetos intermediários conforme necessário.
+  // Se um nível intermediário não for um plain object (ex.: string, número,
+  // array), ele é silenciosamente substituído por {}. A invariante de que
+  // intermediários são objetos é mantida pelo backend (`_resolve_path` em
+  // `schema.py` rejeita estruturas quebradas antes do payload chegar aqui).
   const root: DataModel = { ...data }
   let parent: Record<string, unknown> = root
   for (let i = 0; i < parts.length - 1; i++) {
