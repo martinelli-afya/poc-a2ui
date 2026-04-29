@@ -4,22 +4,64 @@ import type { DataModel } from './types'
 /**
  * State holder para os valores dos inputs de um surface A2UI.
  *
- * Por que não react-hook-form: a lógica é pequena (~50 linhas) e isolada
- * desse módulo. Adicionar uma lib externa para um form que vive segundos
- * é overkill no POC. Quando o catálogo crescer, reavaliar.
+ * Por que não react-hook-form: a lógica é pequena e isolada desse módulo.
+ * Adicionar uma lib externa para um form que vive segundos é overkill no
+ * POC. Quando o catálogo crescer, reavaliar.
+ *
+ * Suporta paths JSON pointer multinível (ex.: "/prescription/medication")
+ * para componentes de domínio que armazenam sub-objetos canônicos no
+ * dataModel. Backward compatible com paths de 1 nível.
  */
 export type FormState = {
   get: (path: string) => unknown
   set: (path: string, value: unknown) => void
   snapshot: () => DataModel
   subscribe: (listener: () => void) => () => void
-  validateRequired: (paths: string[]) => string[] // returns missing paths
+  validateRequired: (paths: string[]) => string[]
 }
 
-function pathToKey(path: string): string {
-  // path is "/foo" → key is "foo". JSON pointer flat (POC restriction).
+function pathParts(path: string): string[] {
   if (!path.startsWith('/')) throw new Error(`invalid path: ${path}`)
-  return path.slice(1)
+  const trimmed = path.slice(1)
+  if (trimmed === '') throw new Error(`invalid path: ${path}`)
+  return trimmed.split('/')
+}
+
+function getByPath(data: DataModel, path: string): unknown {
+  const parts = pathParts(path)
+  let current: unknown = data
+  for (const key of parts) {
+    if (current === null || current === undefined) return undefined
+    if (typeof current !== 'object') return undefined
+    current = (current as Record<string, unknown>)[key]
+  }
+  return current
+}
+
+function setByPath(data: DataModel, path: string, value: unknown): DataModel {
+  const parts = pathParts(path)
+  if (parts.length === 1) {
+    return { ...data, [parts[0]!]: value }
+  }
+  // Walk imutável criando objetos intermediários conforme necessário.
+  // Se um nível intermediário não for um plain object (ex.: string, número,
+  // array), ele é silenciosamente substituído por {}. A invariante de que
+  // intermediários são objetos é mantida pelo backend (`_resolve_path` em
+  // `schema.py` rejeita estruturas quebradas antes do payload chegar aqui).
+  const root: DataModel = { ...data }
+  let parent: Record<string, unknown> = root
+  for (let i = 0; i < parts.length - 1; i++) {
+    const key = parts[i]!
+    const existing = parent[key]
+    const next: Record<string, unknown> =
+      existing && typeof existing === 'object' && !Array.isArray(existing)
+        ? { ...(existing as Record<string, unknown>) }
+        : {}
+    parent[key] = next
+    parent = next
+  }
+  parent[parts[parts.length - 1]!] = value
+  return root
 }
 
 function isMissing(value: unknown): boolean {
@@ -34,30 +76,34 @@ export function createFormState(initial: DataModel): FormState {
   const listeners = new Set<() => void>()
 
   return {
-    get: (path) => data[pathToKey(path)],
+    get: (path) => getByPath(data, path),
     set: (path, value) => {
-      data = { ...data, [pathToKey(path)]: value }
-      listeners.forEach(l => l())
+      data = setByPath(data, path, value)
+      listeners.forEach((l) => l())
     },
     snapshot: () => ({ ...data }),
     subscribe: (listener) => {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
-    validateRequired: (paths) => paths.filter(p => isMissing(data[pathToKey(p)])),
+    validateRequired: (paths) => paths.filter((p) => isMissing(getByPath(data, p))),
   }
 }
 
 /**
  * Hook que re-renderiza quando o FormState muda.
  *
- * Por simplicidade, qualquer mudança no FormState dispara re-render em
- * todos os subscribers (não há filtro por path). Para um form com ~9
- * campos isso é negligível. Se o catálogo crescer e isso virar problema,
- * substituir por `useSyncExternalStore` com selector por path.
+ * Qualquer mudança no FormState dispara re-render em todos os subscribers
+ * (não há filtro por path). Para forms pequenos isso é negligível. Se
+ * crescer, substituir por `useSyncExternalStore` com selector por path.
  */
-export function useFormStateValue(formState: FormState, path: string): [unknown, (v: unknown) => void] {
+export function useFormStateValue(
+  formState: FormState,
+  path: string,
+): [unknown, (v: unknown) => void] {
   const [, force] = useState(0)
-  useEffect(() => formState.subscribe(() => force(x => x + 1)), [formState])
+  useEffect(() => formState.subscribe(() => force((x) => x + 1)), [formState])
   return [formState.get(path), (v) => formState.set(path, v)]
 }

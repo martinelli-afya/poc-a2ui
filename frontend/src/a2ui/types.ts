@@ -13,6 +13,7 @@ export const ALLOWED_COMPONENT_TYPES = [
   'Checkbox',
   'DateTimeInput',
   'Button',
+  'Prescription',
 ] as const
 
 export type ComponentType = (typeof ALLOWED_COMPONENT_TYPES)[number]
@@ -57,6 +58,11 @@ export type DateTimeInputProps = {
 }
 export type ButtonProps = { child: string; action: { name: string } }
 
+export type PrescriptionProps = {
+  label?: string
+  value: ValuePath
+}
+
 export type ComponentProps =
   | { Column: ColumnProps }
   | { Text: TextProps }
@@ -67,6 +73,7 @@ export type ComponentProps =
   | { Checkbox: CheckboxProps }
   | { DateTimeInput: DateTimeInputProps }
   | { Button: ButtonProps }
+  | { Prescription: PrescriptionProps }
 
 export type Component = {
   id: string

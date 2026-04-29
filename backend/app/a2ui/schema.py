@@ -9,16 +9,23 @@ Diferenças do v0.8 oficial:
 """
 from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
-from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
 
 
 class ValuePath(BaseModel):
-    """Referência a uma chave do dataModel via JSON pointer.
+    """Referência a um valor do dataModel via JSON pointer.
 
-    Exemplo: ``{"path": "/queixa_principal"}`` aponta para
-    ``dataModel["queixa_principal"]``.
+    Aceita pointers de um ou mais segmentos separados por ``/``. Cada
+    segmento começa por letra ou underscore e contém letras, dígitos
+    ou underscores.
+
+    Exemplos:
+    - ``{"path": "/queixa_principal"}`` aponta para
+      ``dataModel["queixa_principal"]``.
+    - ``{"path": "/prescription/medication"}`` aponta para
+      ``dataModel["prescription"]["medication"]`` — usado por componentes
+      de domínio que armazenam sub-objetos canônicos.
     """
-    path: str = Field(pattern=r"^/[a-zA-Z_][a-zA-Z0-9_]*$")
+    path: str = Field(pattern=r"^/[a-zA-Z_][a-zA-Z0-9_]*(/[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 class Component(BaseModel):
@@ -32,6 +39,13 @@ class Component(BaseModel):
 
     @model_validator(mode="after")
     def validate_component_shape(self):
+        # Lazy import: catalog.py importa de components/, que importa
+        # ValuePath daqui. Resolver na chamada do validator (em vez
+        # de no carregamento do módulo) garante que a cadeia
+        # schema → catalog → components → schema feche depois de
+        # ValuePath estar definida.
+        from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
+
         if len(self.component) != 1:
             raise ValueError("'component' must have exactly one key (the type)")
         type_name = next(iter(self.component))
@@ -50,6 +64,52 @@ class SurfaceUpdate(BaseModel):
 class BeginRendering(BaseModel):
     surfaceId: str
     root: str
+
+
+def _resolve_path(data: dict, path: str) -> Any:
+    """Caminha pelo dataModel seguindo um JSON pointer multinível.
+
+    Retorna o valor encontrado, ou ``None`` se algum nível final não existir.
+    Levanta ``ValueError`` se um nível intermediário não for ``dict`` (ou for
+    ``None``) — paths quebrados estruturalmente são erro, não ausência.
+    """
+    if not path.startswith("/"):
+        raise ValueError(f"invalid path {path!r}: must start with '/'")
+    parts = path.lstrip("/").split("/")
+    current: Any = data
+    for i, key in enumerate(parts):
+        if not isinstance(current, dict):
+            traversed = "/" + "/".join(parts[:i])
+            raise ValueError(
+                f"path {path!r}: cannot descend into non-dict at {traversed!r}"
+            )
+        if key not in current:
+            # leaf ausente; chamadores que exigem presença devem checar via
+            # _validate_path_exists.
+            return None
+        current = current[key]
+    return current
+
+
+def _validate_path_exists(data: dict, path: str) -> None:
+    """Garante que o caminho final existe no dataModel.
+
+    Aceita leaf ``None`` (campo opcional/vazio). Rejeita ausência total da
+    chave no nível final (path quebrado).
+    """
+    if not path.startswith("/"):
+        raise ValueError(f"invalid path {path!r}: must start with '/'")
+    parts = path.lstrip("/").split("/")
+    current: Any = data
+    for i, key in enumerate(parts):
+        if not isinstance(current, dict):
+            traversed = "/" + "/".join(parts[:i])
+            raise ValueError(
+                f"path {path!r}: cannot descend into non-dict at {traversed!r}"
+            )
+        if key not in current:
+            raise ValueError(f"path {path!r}: not found in dataModel")
+        current = current[key]
 
 
 class A2UIPayload(BaseModel):
@@ -131,4 +191,50 @@ class A2UIPayload(BaseModel):
                     )
                 if color[nbr] == WHITE:
                     stack.append((nbr, False))
+
+        # Validação por componente (delegada ao ComponentSpec).
+        # Roda só no caminho de geração (LLM → A2UIPayload.model_validate);
+        # submissões do médico não passam por aqui.
+        from app.a2ui.catalog import COMPONENT_REGISTRY  # local import: evita ciclo
+        from pydantic import ValidationError as _PydanticValidationError
+        data_model = self.dataModelUpdate
+        # Fail-fast: ao primeiro componente inválido, levanta e o caller
+        # (output_parser → retry da LLM) recebe o erro. A LLM corrige um
+        # de cada vez nas iterações de retry.
+        # A validação de presença de path (_validate_path_exists) aplica
+        # a TODOS os componentes com `value: {path}`, incluindo primitivos.
+        for c in components:
+            type_name, props = next(iter(c.component.items()))
+            spec = COMPONENT_REGISTRY.get(type_name)
+            if spec is None:
+                continue  # tipo desconhecido — já bloqueado em Component.validate
+
+            # 1. Props validation
+            if spec.props_model is not None:
+                try:
+                    spec.props_model.model_validate(props)
+                except _PydanticValidationError as e:
+                    raise ValueError(
+                        f"component {c.id!r} ({type_name}): invalid props — {e}"
+                    ) from e
+
+            # 2. Path existence + data validation
+            value_prop = props.get("value") if isinstance(props, dict) else None
+            if isinstance(value_prop, dict) and "path" in value_prop:
+                path = value_prop["path"]
+                # presença sempre exigida quando há value.path
+                try:
+                    _validate_path_exists(data_model, path)
+                except ValueError as e:
+                    raise ValueError(
+                        f"component {c.id!r} ({type_name}): {e}"
+                    ) from e
+                if spec.validate_data is not None:
+                    submodel = _resolve_path(data_model, path)
+                    try:
+                        spec.validate_data(submodel)
+                    except ValueError as e:
+                        raise ValueError(
+                            f"component {c.id!r} ({type_name}) at {path!r}: {e}"
+                        ) from e
         return self
