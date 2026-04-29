@@ -30,3 +30,14 @@ def test_primitive_specs_have_no_validation():
         spec = COMPONENT_REGISTRY[name]
         assert spec.props_model is None
         assert spec.validate_data is None
+
+
+def test_registry_contains_prescription():
+    assert "Prescription" in COMPONENT_REGISTRY
+
+
+def test_prescription_spec_has_validation():
+    spec = COMPONENT_REGISTRY["Prescription"]
+    assert spec.props_model is not None
+    assert spec.validate_data is not None
+    assert spec.data_keys is not None

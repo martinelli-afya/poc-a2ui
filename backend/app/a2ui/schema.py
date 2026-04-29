@@ -191,4 +191,39 @@ class A2UIPayload(BaseModel):
                     )
                 if color[nbr] == WHITE:
                     stack.append((nbr, False))
+
+        # Validação por componente (delegada ao ComponentSpec).
+        # Roda só no caminho de geração (LLM → A2UIPayload.model_validate);
+        # submissões do médico não passam por aqui.
+        from app.a2ui.catalog import COMPONENT_REGISTRY  # local import: evita ciclo
+        data_model = self.dataModelUpdate
+        for c in components:
+            type_name, props = next(iter(c.component.items()))
+            spec = COMPONENT_REGISTRY.get(type_name)
+            if spec is None:
+                continue  # tipo desconhecido — já bloqueado em Component.validate
+
+            # 1. Props validation
+            if spec.props_model is not None:
+                try:
+                    spec.props_model.model_validate(props)
+                except Exception as e:
+                    raise ValueError(
+                        f"component {c.id!r} ({type_name}): invalid props — {e}"
+                    ) from e
+
+            # 2. Path existence + data validation
+            value_prop = props.get("value") if isinstance(props, dict) else None
+            if isinstance(value_prop, dict) and "path" in value_prop:
+                path = value_prop["path"]
+                # presença sempre exigida quando há value.path
+                _validate_path_exists(data_model, path)
+                if spec.validate_data is not None:
+                    submodel = _resolve_path(data_model, path)
+                    try:
+                        spec.validate_data(submodel)
+                    except ValueError as e:
+                        raise ValueError(
+                            f"component {c.id!r} ({type_name}) at {path!r}: {e}"
+                        ) from e
         return self
