@@ -1,22 +1,13 @@
 /**
- * TypeScript types espelhando o schema Pydantic em
- * `backend/app/a2ui/schema.py`. Manter sincronizado.
+ * Types do envelope A2UI (estrutura do payload).
+ *
+ * A partir de Sprint 2 a constante `ALLOWED_COMPONENT_TYPES` foi
+ * removida — a fonte de verdade é `catalog/v0_8/catalog.json`, lida
+ * em runtime por `catalog_loader.ts`. A união `ComponentProps` também
+ * sumiu; `Component.component` passa a ser `Record<string, unknown>`
+ * genérico, e cada widget faz cast/parse do shape que espera (validação
+ * real é no backend, antes do payload chegar ao renderer).
  */
-
-export const ALLOWED_COMPONENT_TYPES = [
-  'Column',
-  'Text',
-  'TextField',
-  'NumberInput',
-  'Select',
-  'RadioGroup',
-  'Checkbox',
-  'DateTimeInput',
-  'Button',
-  'Prescription',
-] as const
-
-export type ComponentType = (typeof ALLOWED_COMPONENT_TYPES)[number]
 
 export type ValuePath = { path: string }
 export type Option = { value: string; label: string }
@@ -58,26 +49,16 @@ export type DateTimeInputProps = {
 }
 export type ButtonProps = { child: string; action: { name: string } }
 
+// Componentes de domínio: types continuam declarados aqui pra autocomplete
+// nos widgets que os consomem. Mas a *validação* deles vive no JSON Schema.
 export type PrescriptionProps = {
   label?: string
   value: ValuePath
 }
 
-export type ComponentProps =
-  | { Column: ColumnProps }
-  | { Text: TextProps }
-  | { TextField: TextFieldProps }
-  | { NumberInput: NumberInputProps }
-  | { Select: SelectProps }
-  | { RadioGroup: RadioGroupProps }
-  | { Checkbox: CheckboxProps }
-  | { DateTimeInput: DateTimeInputProps }
-  | { Button: ButtonProps }
-  | { Prescription: PrescriptionProps }
-
 export type Component = {
   id: string
-  component: ComponentProps
+  component: Record<string, unknown>
 }
 
 export type SurfaceUpdate = { components: Component[] }

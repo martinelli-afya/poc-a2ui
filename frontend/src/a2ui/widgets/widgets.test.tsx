@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { Renderer } from '../Renderer'
 import type { A2UIPayload } from '../types'
 import { CATALOG } from '../catalog'
-import { ALLOWED_COMPONENT_TYPES } from '../types'
+import { ALLOWED_COMPONENT_TYPES } from '../catalog_loader'
 
 describe('catalog completeness', () => {
   it.each(ALLOWED_COMPONENT_TYPES)('catalog has widget for %s', (type) => {
