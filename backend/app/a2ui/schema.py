@@ -60,7 +60,7 @@ class BeginRendering(BaseModel):
     root: str
 
 
-def _resolve_path(data: dict, path: str) -> object:
+def _resolve_path(data: dict, path: str) -> Any:
     """Caminha pelo dataModel seguindo um JSON pointer multinível.
 
     Retorna o valor encontrado, ou ``None`` se algum nível final não existir.
@@ -70,7 +70,7 @@ def _resolve_path(data: dict, path: str) -> object:
     if not path.startswith("/"):
         raise ValueError(f"invalid path {path!r}: must start with '/'")
     parts = path.lstrip("/").split("/")
-    current: object = data
+    current: Any = data
     for i, key in enumerate(parts):
         if not isinstance(current, dict):
             traversed = "/" + "/".join(parts[:i])
@@ -94,7 +94,7 @@ def _validate_path_exists(data: dict, path: str) -> None:
     if not path.startswith("/"):
         raise ValueError(f"invalid path {path!r}: must start with '/'")
     parts = path.lstrip("/").split("/")
-    current: object = data
+    current: Any = data
     for i, key in enumerate(parts):
         if not isinstance(current, dict):
             traversed = "/" + "/".join(parts[:i])

@@ -52,3 +52,13 @@ def test_validate_path_exists_rejects_missing_top_level():
 def test_validate_path_exists_accepts_object_leaf():
     # path apontando para sub-objeto inteiro (caso do Prescription)
     _validate_path_exists({"prescription": {"medication": ""}}, "/prescription")
+
+
+def test_resolve_rejects_path_without_leading_slash():
+    with pytest.raises(ValueError, match="must start with"):
+        _resolve_path({"a": 1}, "a")
+
+
+def test_validate_rejects_path_without_leading_slash():
+    with pytest.raises(ValueError, match="must start with"):
+        _validate_path_exists({"a": 1}, "a")
