@@ -60,6 +60,52 @@ class BeginRendering(BaseModel):
     root: str
 
 
+def _resolve_path(data: dict, path: str) -> object:
+    """Caminha pelo dataModel seguindo um JSON pointer multinível.
+
+    Retorna o valor encontrado, ou ``None`` se algum nível final não existir.
+    Levanta ``ValueError`` se um nível intermediário não for ``dict`` (ou for
+    ``None``) — paths quebrados estruturalmente são erro, não ausência.
+    """
+    if not path.startswith("/"):
+        raise ValueError(f"invalid path {path!r}: must start with '/'")
+    parts = path.lstrip("/").split("/")
+    current: object = data
+    for i, key in enumerate(parts):
+        if not isinstance(current, dict):
+            traversed = "/" + "/".join(parts[:i])
+            raise ValueError(
+                f"path {path!r}: cannot descend into non-dict at {traversed!r}"
+            )
+        if key not in current:
+            # leaf ausente; chamadores que exigem presença devem checar via
+            # _validate_path_exists.
+            return None
+        current = current[key]
+    return current
+
+
+def _validate_path_exists(data: dict, path: str) -> None:
+    """Garante que o caminho final existe no dataModel.
+
+    Aceita leaf ``None`` (campo opcional/vazio). Rejeita ausência total da
+    chave no nível final (path quebrado).
+    """
+    if not path.startswith("/"):
+        raise ValueError(f"invalid path {path!r}: must start with '/'")
+    parts = path.lstrip("/").split("/")
+    current: object = data
+    for i, key in enumerate(parts):
+        if not isinstance(current, dict):
+            traversed = "/" + "/".join(parts[:i])
+            raise ValueError(
+                f"path {path!r}: cannot descend into non-dict at {traversed!r}"
+            )
+        if key not in current:
+            raise ValueError(f"path {path!r}: not found in dataModel")
+        current = current[key]
+
+
 class A2UIPayload(BaseModel):
     # NOTE: keep the Literal in sync with A2UI_VERSION in catalog.py.
     # We can't use Literal[A2UI_VERSION] directly because Pydantic needs
