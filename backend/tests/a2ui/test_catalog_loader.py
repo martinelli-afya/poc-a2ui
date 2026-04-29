@@ -64,3 +64,22 @@ def test_catalog_dict_exposed():
     # Direct dict acesso para o prompt_builder
     assert CATALOG["version"] == "0.8"
     assert "Prescription" in CATALOG["components"]
+
+
+def test_required_on_submit_keys_exist_in_data_properties():
+    """Defesa contra typo em requiredOnSubmit (ex.: 'medicaiton').
+
+    requiredOnSubmit é metadata UX (frontend aplica como required HTML5).
+    Se uma chave não existe em data.properties, o asterisco apareceria num
+    campo inexistente — bug silencioso.
+    """
+    for name, defn in CATALOG["components"].items():
+        required = defn.get("requiredOnSubmit", [])
+        if not required:
+            continue
+        data_props = defn.get("data", {}).get("properties", {})
+        unknown = [k for k in required if k not in data_props]
+        assert not unknown, (
+            f"{name}.requiredOnSubmit contains keys not in data.properties: "
+            f"{unknown}"
+        )

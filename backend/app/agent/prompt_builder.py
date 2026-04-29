@@ -174,7 +174,11 @@ def _render_domain_section(name: str, defn: dict) -> str:
     lines.append('  "value": { "path": "/<path-do-sub-objeto>" }')
     if defn.get("props", {}).get("properties", {}).get("label"):
         lines.append('  // "label" opcional')
-    lines.append("}} }}")
+    # 3 fechas balanceando as 3 aberturas da linha do "Shape do payload":
+    # - `}` da props do componente
+    # - `}` do dict { "<Name>": {...} }
+    # - `}` do envelope { "id", "component" }
+    lines.append("} } }")
     lines.append("```")
 
     lines.append("")

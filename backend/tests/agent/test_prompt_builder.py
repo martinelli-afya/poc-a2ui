@@ -114,8 +114,29 @@ def test_render_component_types_lists_domain_with_marker():
 def test_render_domain_section_includes_required_keys():
     component = CATALOG["components"]["Prescription"]
     section = _render_domain_section("Prescription", component)
+    # Header literal — defende contra remoção/reformatação do bloco required.
+    assert "Required (não podem ficar em branco quando o médico submeter):" in section
+    # Cada chave required aparece em algum lugar.
     for key in component["requiredOnSubmit"]:
         assert key in section
+
+
+def test_render_domain_section_payload_braces_are_balanced():
+    """Defende contra a regressão do bloco 'Shape do payload' onde abre e
+    fecha {} podem ficar dessincronizados (3 abre vs 4 fecha foi um bug)."""
+    component = CATALOG["components"]["Prescription"]
+    section = _render_domain_section("Prescription", component)
+    # Pega o bloco em código entre o primeiro ``` e o próximo ``` após
+    # 'Shape do payload'.
+    start = section.find("## Shape do payload")
+    fence_open = section.find("```", start)
+    fence_close = section.find("```", fence_open + 3)
+    assert fence_open != -1 and fence_close != -1, "fence pair not found"
+    block = section[fence_open + 3:fence_close]
+    assert block.count("{") == block.count("}"), (
+        f"unbalanced braces in Shape do payload block: "
+        f"{block.count('{')} opens vs {block.count('}')} closes\n{block}"
+    )
 
 
 def test_render_few_shot_includes_user_and_payload():

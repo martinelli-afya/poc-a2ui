@@ -92,7 +92,7 @@ Componente de domínio: prescrição médica (1 medicamento por formulário).
 { "id": "<id>", "component": { "Prescription": {
   "value": { "path": "/<path-do-sub-objeto>" }
   // "label" opcional
-}} }}
+} } }
 ```
 
 ## Sub-chaves canônicas
