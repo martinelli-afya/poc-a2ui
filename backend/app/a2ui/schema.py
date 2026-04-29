@@ -196,7 +196,13 @@ class A2UIPayload(BaseModel):
         # Roda só no caminho de geração (LLM → A2UIPayload.model_validate);
         # submissões do médico não passam por aqui.
         from app.a2ui.catalog import COMPONENT_REGISTRY  # local import: evita ciclo
+        from pydantic import ValidationError as _PydanticValidationError
         data_model = self.dataModelUpdate
+        # Fail-fast: ao primeiro componente inválido, levanta e o caller
+        # (output_parser → retry da LLM) recebe o erro. A LLM corrige um
+        # de cada vez nas iterações de retry.
+        # A validação de presença de path (_validate_path_exists) aplica
+        # a TODOS os componentes com `value: {path}`, incluindo primitivos.
         for c in components:
             type_name, props = next(iter(c.component.items()))
             spec = COMPONENT_REGISTRY.get(type_name)
@@ -207,7 +213,7 @@ class A2UIPayload(BaseModel):
             if spec.props_model is not None:
                 try:
                     spec.props_model.model_validate(props)
-                except Exception as e:
+                except _PydanticValidationError as e:
                     raise ValueError(
                         f"component {c.id!r} ({type_name}): invalid props — {e}"
                     ) from e
@@ -217,7 +223,12 @@ class A2UIPayload(BaseModel):
             if isinstance(value_prop, dict) and "path" in value_prop:
                 path = value_prop["path"]
                 # presença sempre exigida quando há value.path
-                _validate_path_exists(data_model, path)
+                try:
+                    _validate_path_exists(data_model, path)
+                except ValueError as e:
+                    raise ValueError(
+                        f"component {c.id!r} ({type_name}): {e}"
+                    ) from e
                 if spec.validate_data is not None:
                     submodel = _resolve_path(data_model, path)
                     try:

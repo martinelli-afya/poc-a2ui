@@ -78,5 +78,29 @@ def test_rejects_prescription_without_value_prop():
     payload["surfaceUpdate"]["components"][1] = {
         "id": "rx", "component": {"Prescription": {}},
     }
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as exc:
         A2UIPayload.model_validate(payload)
+    assert "value" in str(exc.value).lower()
+
+
+def test_rejects_textfield_with_missing_path():
+    """A validação de presença de path agora aplica a primitivos também."""
+    payload = {
+        "a2ui_version": "0.8",
+        "surfaceId": "tf-1",
+        "surfaceUpdate": {
+            "components": [
+                {"id": "root", "component": {"Column": {"children": ["tf"]}}},
+                {"id": "tf", "component": {"TextField": {
+                    "label": "Q", "value": {"path": "/inexistente"},
+                }}},
+            ],
+        },
+        "dataModelUpdate": {},  # /inexistente não existe
+        "beginRendering": {"surfaceId": "tf-1", "root": "root"},
+    }
+    with pytest.raises(ValidationError) as exc:
+        A2UIPayload.model_validate(payload)
+    msg = str(exc.value)
+    assert "/inexistente" in msg
+    assert "tf" in msg  # mensagem inclui o ID do componente
