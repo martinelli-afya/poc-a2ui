@@ -96,6 +96,26 @@ def test_prose_mentioning_braces_but_no_json_treated_as_text():
     assert result.text == raw
 
 
+def test_value_error_from_validator_raises_parse_error():
+    """Regression: validate_data levanta ValueError para erros semânticos.
+    O parser deve capturar e converter em ParseError (caminho de retry).
+    """
+    raw = '''{
+      "a2ui_version": "0.8",
+      "surfaceId": "rx-1",
+      "surfaceUpdate": {"components": [
+        {"id": "root", "component": {"Column": {"children": ["rx", "submit"]}}},
+        {"id": "rx", "component": {"Prescription": {"value": {"path": "/prescription"}}}},
+        {"id": "submit", "component": {"Button": {"child": "lbl", "action": {"name": "submit_form"}}}},
+        {"id": "lbl", "component": {"Text": {"text": "ok"}}}
+      ]},
+      "dataModelUpdate": {"prescription": {"frequency": "a cada lua cheia"}},
+      "beginRendering": {"surfaceId": "rx-1", "root": "root"}
+    }'''
+    with pytest.raises(ParseError):
+        parse_llm_output(raw)
+
+
 def test_column_children_as_dicts_raises_parse_error():
     """Regression: Gemma 4B emits Column.children as list[dict] (full component
     objects) instead of list[str] (id references).  This triggers a TypeError
