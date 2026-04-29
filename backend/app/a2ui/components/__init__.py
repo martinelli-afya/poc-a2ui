@@ -1,29 +1,20 @@
-"""Registry tipado de componentes A2UI do POC.
+"""Re-exporta ``ComponentSpec`` e ``REGISTRY`` do loader.
 
-Cada ``ComponentSpec`` declara, por tipo: o nome, opcionalmente o
-modelo Pydantic de props, o conjunto de sub-chaves canônicas no
-dataModel e um validador do sub-objeto associado.
+Backward compat: imports `from app.a2ui.components import ComponentSpec, REGISTRY`
+continuam funcionando.
 
-Componentes primitivos (Column, Text, etc.) têm specs triviais — só
-o nome. Componentes de domínio (Prescription) declaram contrato
-completo aqui.
-
-ADR 0003 segue válido: catálogo backend e frontend são espelhados
-manualmente. O registry centraliza o lado backend.
+Usa ``__getattr__`` para importar ``REGISTRY`` de forma lazy — evita
+importação circular com ``catalog_loader``, que por sua vez importa
+``ComponentSpec`` deste package.
 """
 from app.a2ui.components._spec import ComponentSpec
-from app.a2ui.components._primitives import PRIMITIVE_SPECS
 
 
-REGISTRY: dict[str, ComponentSpec] = {spec.type_name: spec for spec in PRIMITIVE_SPECS}
-
-
-# Componentes de domínio. Importados depois do REGISTRY com primitivos
-# para deixar claro que é uma adição posterior; prescription importa
-# ComponentSpec via app.a2ui.components (re-exportado deste módulo).
-from app.a2ui.components.prescription import SPEC as _PRESCRIPTION_SPEC  # noqa: E402
-
-REGISTRY[_PRESCRIPTION_SPEC.type_name] = _PRESCRIPTION_SPEC
+def __getattr__(name: str):
+    if name == "REGISTRY":
+        from app.a2ui.catalog_loader import COMPONENT_REGISTRY
+        return COMPONENT_REGISTRY
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 __all__ = ["ComponentSpec", "REGISTRY"]

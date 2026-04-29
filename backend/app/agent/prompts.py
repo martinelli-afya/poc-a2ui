@@ -3,15 +3,16 @@
 A versão atual do prompt é replicada em ``docs/prompts/system-prompt-v2.md``
 para versionamento humano. Quando alterar, criar v3.md e atualizar.
 """
-from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
-from app.a2ui.components.prescription import (
-    DATA_KEYS as _RX_DATA_KEYS,
-    REQUIRED_KEYS as _RX_REQUIRED_KEYS,
-    FREQUENCIES as _RX_FREQUENCIES,
-    ROUTES as _RX_ROUTES,
-    DOSE_UNITS as _RX_DOSE_UNITS,
-    DURATION_UNITS as _RX_DURATION_UNITS,
-)
+from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES, CATALOG
+
+_PRESCRIPTION = CATALOG["components"]["Prescription"]
+_RX_DATA_KEYS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"].keys())
+_RX_REQUIRED_KEYS: tuple[str, ...] = tuple(_PRESCRIPTION["requiredOnSubmit"])
+_RX_FREQUENCIES: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["frequency"]["enum"])
+_RX_ROUTES: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["route"]["enum"])
+_RX_DOSE_UNITS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["doseUnit"]["enum"])
+# durationUnit é oneOf [enum, null] — extrai o enum do primeiro branch
+_RX_DURATION_UNITS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["durationUnit"]["oneOf"][0]["enum"])
 
 
 def _bullet(items: tuple[str, ...]) -> str:

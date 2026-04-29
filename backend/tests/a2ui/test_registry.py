@@ -23,13 +23,13 @@ def test_each_spec_is_a_component_spec():
         assert spec.type_name == name
 
 
-def test_primitive_specs_have_no_validation():
-    # Primitivos não têm props_model nem validate_data por enquanto.
-    # (Prescription terá em uma task posterior.)
+def test_primitive_specs_have_props_schema():
+    # Sprint 2: primitivos têm props_schema (JSON Schema dict) lido do catalog.json.
     for name in EXPECTED_PRIMITIVES:
         spec = COMPONENT_REGISTRY[name]
-        assert spec.props_model is None
-        assert spec.validate_data is None
+        assert spec.props_schema is not None
+        assert isinstance(spec.props_schema, dict)
+        assert spec.data_schema is None  # primitivos não têm data schema
 
 
 def test_registry_contains_prescription():
@@ -38,6 +38,6 @@ def test_registry_contains_prescription():
 
 def test_prescription_spec_has_validation():
     spec = COMPONENT_REGISTRY["Prescription"]
-    assert spec.props_model is not None
-    assert spec.validate_data is not None
-    assert spec.data_keys is not None
+    assert spec.props_schema is not None
+    assert spec.data_schema is not None
+    assert len(spec.required_on_submit) > 0
