@@ -88,15 +88,18 @@ def serialize_action_message(action_payload: dict) -> str:
     """Converte uma submissão de form em prosa para a LLM raciocinar.
 
     Entrada: ``{"type":"action","action_name":"submit_form","surfaceId":"...","dataModel":{...}}``
-    Saída: texto humano linha-a-linha.
-
-    Assume valores escalares no dataModel (sub-objetos ou listas serão
-    renderizados via str() padrão do Python — é responsabilidade do schema
-    A2UI v0.8 garantir dataModel plano).
+    Saída: texto humano linha-a-linha. Sub-objetos (1 nível) são
+    expandidos com indentação de 2 espaços. Estruturas mais profundas
+    caem em ``str()`` (Python repr) — POC não usa.
     """
     surface_id = action_payload.get("surfaceId", "<unknown>")
     data = action_payload.get("dataModel", {})
     lines = [f"[Form submission] Surface '{surface_id}':"]
     for key, value in data.items():
-        lines.append(f"- {key}: {value}")
+        if isinstance(value, dict):
+            lines.append(f"- {key}:")
+            for subkey, subvalue in value.items():
+                lines.append(f"  - {subkey}: {subvalue}")
+        else:
+            lines.append(f"- {key}: {value}")
     return "\n".join(lines)
