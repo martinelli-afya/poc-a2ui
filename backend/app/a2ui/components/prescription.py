@@ -12,10 +12,10 @@ fonte única; o system prompt as interpola e o frontend espelha
 manualmente (ADR 0003).
 """
 from __future__ import annotations
-from typing import Any  # noqa: F401  # usado em Task 5 (validate_data)
+from typing import Any
 from pydantic import BaseModel, ConfigDict
 
-from app.a2ui.components import ComponentSpec  # noqa: F401  # usado em Task 6 (SPEC)
+from app.a2ui.components import ComponentSpec
 from app.a2ui.schema import ValuePath
 
 
@@ -81,5 +81,82 @@ class PrescriptionProps(BaseModel):
     label: str = "Prescrição médica"
 
 
-# === Spec será registrado em components/__init__.py via Task 6 ===
-# (validate_data definida na Task 5)
+# === Validação semântica do sub-objeto ===
+
+def validate_data(submodel: Any) -> None:
+    """Valida o sub-objeto canônico de uma prescrição.
+
+    Aceita ``{}`` (geração inicial) e qualquer combinação parcial de
+    chaves canônicas com valores escalares válidos. Rejeita:
+    - tipo diferente de dict;
+    - chaves fora de DATA_KEYS;
+    - valores fora das allowlists;
+    - dose ou duration <= 0 quando presentes.
+    """
+    if not isinstance(submodel, dict):
+        raise ValueError(
+            f"Prescription submodel must be a dict, got {type(submodel).__name__}"
+        )
+
+    unknown = set(submodel.keys()) - _DATA_KEY_SET
+    if unknown:
+        raise ValueError(
+            f"Prescription submodel has unknown keys: {sorted(unknown)}. "
+            f"Allowed: {list(DATA_KEYS)}"
+        )
+
+    # frequency
+    freq = submodel.get("frequency")
+    if freq is not None and freq != "" and freq not in _FREQUENCY_SET:
+        raise ValueError(
+            f"Prescription.frequency {freq!r} not in allowlist {list(FREQUENCIES)}"
+        )
+
+    # route
+    route = submodel.get("route")
+    if route is not None and route != "" and route not in _ROUTE_SET:
+        raise ValueError(
+            f"Prescription.route {route!r} not in allowlist {list(ROUTES)}"
+        )
+
+    # doseUnit
+    dose_unit = submodel.get("doseUnit")
+    if dose_unit is not None and dose_unit != "" and dose_unit not in _DOSE_UNIT_SET:
+        raise ValueError(
+            f"Prescription.doseUnit {dose_unit!r} not in allowlist {list(DOSE_UNITS)}"
+        )
+
+    # durationUnit
+    dur_unit = submodel.get("durationUnit")
+    if dur_unit is not None and dur_unit != "" and dur_unit not in _DURATION_UNIT_SET:
+        raise ValueError(
+            f"Prescription.durationUnit {dur_unit!r} not in allowlist {list(DURATION_UNITS)}"
+        )
+
+    # dose
+    dose = submodel.get("dose")
+    if dose is not None:
+        if isinstance(dose, bool) or not isinstance(dose, (int, float)):
+            raise ValueError(f"Prescription.dose must be a number, got {dose!r}")
+        if dose <= 0:
+            raise ValueError(f"Prescription.dose must be > 0, got {dose}")
+
+    # duration
+    duration = submodel.get("duration")
+    if duration is not None:
+        if isinstance(duration, bool) or not isinstance(duration, (int, float)):
+            raise ValueError(
+                f"Prescription.duration must be a number, got {duration!r}"
+            )
+        if duration <= 0:
+            raise ValueError(f"Prescription.duration must be > 0, got {duration}")
+
+
+# === Spec exportado ===
+
+SPEC = ComponentSpec(
+    type_name="Prescription",
+    props_model=PrescriptionProps,
+    data_keys=DATA_KEYS,
+    validate_data=validate_data,
+)
