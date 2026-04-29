@@ -6,12 +6,7 @@ refs, ciclos) e pela tipagem implícita do JSON. Quando algum deles
 ganhar validação custom, basta preencher props_model / validate_data
 aqui.
 """
-from __future__ import annotations
-
-# __init__.py define ComponentSpec antes de importar este módulo, então
-# o nome já está no namespace parcial do package quando esse import
-# resolve. Padrão seguro: dependência é unidirecional em runtime.
-from app.a2ui.components import ComponentSpec  # type: ignore[import]
+from app.a2ui.components._spec import ComponentSpec
 
 
 _PRIMITIVE_NAMES = (
