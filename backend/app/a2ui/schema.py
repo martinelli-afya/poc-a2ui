@@ -13,10 +13,18 @@ from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
 
 
 class ValuePath(BaseModel):
-    """Referência a uma chave do dataModel via JSON pointer.
+    """Referência a um valor do dataModel via JSON pointer.
 
-    Exemplo: ``{"path": "/queixa_principal"}`` aponta para
-    ``dataModel["queixa_principal"]``.
+    Aceita pointers de um ou mais segmentos separados por ``/``. Cada
+    segmento começa por letra ou underscore e contém letras, dígitos
+    ou underscores.
+
+    Exemplos:
+    - ``{"path": "/queixa_principal"}`` aponta para
+      ``dataModel["queixa_principal"]``.
+    - ``{"path": "/prescription/medication"}`` aponta para
+      ``dataModel["prescription"]["medication"]`` — usado por componentes
+      de domínio que armazenam sub-objetos canônicos.
     """
     path: str = Field(pattern=r"^/[a-zA-Z_][a-zA-Z0-9_]*(/[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
