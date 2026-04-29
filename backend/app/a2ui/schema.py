@@ -9,7 +9,6 @@ Diferenças do v0.8 oficial:
 """
 from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
-from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
 
 
 class ValuePath(BaseModel):
@@ -40,6 +39,13 @@ class Component(BaseModel):
 
     @model_validator(mode="after")
     def validate_component_shape(self):
+        # Lazy import: catalog.py importa de components/, que importa
+        # ValuePath daqui. Resolver na chamada do validator (em vez
+        # de no carregamento do módulo) garante que a cadeia
+        # schema → catalog → components → schema feche depois de
+        # ValuePath estar definida.
+        from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES
+
         if len(self.component) != 1:
             raise ValueError("'component' must have exactly one key (the type)")
         type_name = next(iter(self.component))
