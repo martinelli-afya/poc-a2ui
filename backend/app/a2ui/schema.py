@@ -18,7 +18,7 @@ class ValuePath(BaseModel):
     Exemplo: ``{"path": "/queixa_principal"}`` aponta para
     ``dataModel["queixa_principal"]``.
     """
-    path: str = Field(pattern=r"^/[a-zA-Z_][a-zA-Z0-9_]*$")
+    path: str = Field(pattern=r"^/[a-zA-Z_][a-zA-Z0-9_]*(/[a-zA-Z_][a-zA-Z0-9_]*)*$")
 
 
 class Component(BaseModel):
