@@ -25,7 +25,10 @@
     /* Path aliases */
     "ignoreDeprecations": "6.0",
     "baseUrl": ".",
-    "paths": { "@/*": ["./src/*"] }
+    "paths": {
+      "@/*": ["./src/*"],
+      "@catalog/*": ["../catalog/v0_8/*"]
+    }
   },
   "include": ["src"]
 }

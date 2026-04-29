@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@catalog': path.resolve(__dirname, '../catalog/v0_8'),
     },
   },
   test: {
