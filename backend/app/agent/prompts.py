@@ -1,18 +1,34 @@
 """System prompt and few-shots para o agente médico.
 
-A versão atual do prompt é replicada em ``docs/prompts/system-prompt-v2.md``
-para versionamento humano. Quando alterar, criar v3.md e atualizar.
+**Estado transitório (Task 2 → Task 4):** este módulo carrega
+constantes do CATALOG dict pra preservar o f-string SYSTEM_PROMPT
+existente. Task 4 substitui pelo ``prompt_builder.build_system_prompt``
+que itera o catálogo genericamente — neste momento, este shim
+desaparece. A versão humana (v2) está em
+``docs/prompts/system-prompt-v2.md``; v3 vem com o builder.
 """
 from app.a2ui.catalog import ALLOWED_COMPONENT_TYPES, CATALOG
 
 _PRESCRIPTION = CATALOG["components"]["Prescription"]
-_RX_DATA_KEYS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"].keys())
+_PRESCRIPTION_PROPS = _PRESCRIPTION["data"]["properties"]
+
+
+def _enum_from_one_of(prop: dict) -> tuple[str, ...]:
+    """Extrai o enum de um campo declarado como oneOf [enum, null].
+
+    Não assume posição do branch enum — busca pelo primeiro branch
+    que tem ``enum``. Falha explicitamente (StopIteration) se a
+    convenção do catálogo mudar.
+    """
+    return tuple(next(b["enum"] for b in prop["oneOf"] if "enum" in b))
+
+
+_RX_DATA_KEYS: tuple[str, ...] = tuple(_PRESCRIPTION_PROPS.keys())
 _RX_REQUIRED_KEYS: tuple[str, ...] = tuple(_PRESCRIPTION["requiredOnSubmit"])
-_RX_FREQUENCIES: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["frequency"]["enum"])
-_RX_ROUTES: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["route"]["enum"])
-_RX_DOSE_UNITS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["doseUnit"]["enum"])
-# durationUnit é oneOf [enum, null] — extrai o enum do primeiro branch
-_RX_DURATION_UNITS: tuple[str, ...] = tuple(_PRESCRIPTION["data"]["properties"]["durationUnit"]["oneOf"][0]["enum"])
+_RX_FREQUENCIES: tuple[str, ...] = tuple(_PRESCRIPTION_PROPS["frequency"]["enum"])
+_RX_ROUTES: tuple[str, ...] = tuple(_PRESCRIPTION_PROPS["route"]["enum"])
+_RX_DOSE_UNITS: tuple[str, ...] = tuple(_PRESCRIPTION_PROPS["doseUnit"]["enum"])
+_RX_DURATION_UNITS: tuple[str, ...] = _enum_from_one_of(_PRESCRIPTION_PROPS["durationUnit"])
 
 
 def _bullet(items: tuple[str, ...]) -> str:

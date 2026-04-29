@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Final
 
+import jsonschema
 from app.a2ui.components._spec import ComponentSpec
 
 
@@ -28,13 +29,33 @@ CATALOG: Final[dict] = _load()
 A2UI_VERSION: Final[str] = CATALOG["version"]
 
 
+def _make_validator(sub_schema: dict | None, defs: dict) -> jsonschema.Draft202012Validator | None:
+    """Wrappa um sub-schema com ``$defs`` e pré-constrói o validator.
+
+    Sub-schemas no catálogo usam ``$ref: "#/$defs/ValuePath"`` que só
+    resolve quando ``$defs`` está no mesmo documento. Como passamos
+    sub-schemas isolados ao validate, injetamos os ``$defs`` aqui.
+    Pré-construir evita o ``check_schema`` que ``jsonschema.validate``
+    faz a cada chamada.
+    """
+    if sub_schema is None:
+        return None
+    schema_with_defs = {"$defs": defs, **sub_schema}
+    return jsonschema.Draft202012Validator(schema_with_defs)
+
+
 def _build_registry() -> dict[str, ComponentSpec]:
     out: dict[str, ComponentSpec] = {}
+    defs = CATALOG.get("$defs", {})
     for name, defn in CATALOG["components"].items():
+        props_schema = defn.get("props")
+        data_schema = defn.get("data")
         out[name] = ComponentSpec(
             type_name=name,
-            props_schema=defn.get("props"),
-            data_schema=defn.get("data"),
+            props_schema=props_schema,
+            data_schema=data_schema,
+            props_validator=_make_validator(props_schema, defs),
+            data_validator=_make_validator(data_schema, defs),
             required_on_submit=tuple(defn.get("requiredOnSubmit", ())),
             examples=tuple(defn.get("examples", ())),
             description=defn.get("description"),

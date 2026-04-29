@@ -1,11 +1,21 @@
-"""Pydantic schema do subset A2UI v0.8 implementado no POC.
+"""Schema A2UI do POC com validação em duas camadas.
 
 Spec base: https://a2ui.org/ (v0.8 stable)
 
+Camadas:
+- **Pydantic** (este módulo): valida o **envelope** A2UI — shape do
+  ``A2UIPayload``, ``Component``, ``ValuePath``, refs entre IDs,
+  ciclos no grafo. Estrutura de transporte do protocolo.
+- **jsonschema** (delegado em ``validate_graph`` ao
+  ``ComponentSpec``): valida o **conteúdo** dos componentes — props
+  e sub-objeto no dataModel, contra os schemas declarados em
+  ``catalog/v0_8/catalog.json``.
+
 Diferenças do v0.8 oficial:
-- Apenas 9 component types (ver `catalog.py`).
-- `dataModelUpdate` aceita só objeto plano (sem JSON pointer aninhado).
-- Sem `dataModelUpdate` parcial — sempre full state.
+- Catálogo restrito (10 components — ver ``catalog/v0_8/catalog.json``).
+- ``dataModelUpdate`` em geral é objeto plano; componentes de
+  domínio usam sub-objeto canônico no path declarado.
+- Sem ``dataModelUpdate`` parcial — sempre full state.
 """
 from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
@@ -193,23 +203,14 @@ class A2UIPayload(BaseModel):
                     stack.append((nbr, False))
 
         # Validação por componente (delegada ao ComponentSpec).
-        # Sprint 2: usa jsonschema.validate em vez de Pydantic/validate_data.
-        # Roda só no caminho de geração (LLM → A2UIPayload.model_validate);
-        # submissões do médico não passam por aqui.
-        # A validação de presença de path (_validate_path_exists) aplica
-        # a TODOS os componentes com `value: {path}`, incluindo primitivos.
+        # Sprint 2: usa jsonschema validators pré-construídos (no loader)
+        # em vez de Pydantic/validate_data. Roda só no caminho de geração
+        # (LLM → A2UIPayload.model_validate); submissões do médico não
+        # passam por aqui. A validação de presença de path
+        # (_validate_path_exists) aplica a TODOS os componentes com
+        # `value: {path}`, incluindo primitivos.
         import jsonschema  # local import: lib pesada, evita custo no boot
-        from app.a2ui.catalog import CATALOG, COMPONENT_REGISTRY  # local: evita ciclo
-
-        # $defs do catalog.json (p.ex. ValuePath) devem estar disponíveis
-        # durante a validação dos schemas de componente que usam $ref.
-        # Criamos um validator com o catalog como root schema para que
-        # $ref "#/$defs/…" seja resolvível.
-        _catalog_defs = CATALOG.get("$defs", {})
-
-        def _make_schema_with_defs(sub_schema: dict) -> dict:
-            """Envolve sub_schema com $defs do catalog para resolução de $ref."""
-            return {"$defs": _catalog_defs, **sub_schema}
+        from app.a2ui.catalog import COMPONENT_REGISTRY  # local: evita ciclo
 
         data_model = self.dataModelUpdate
         for c in components:
@@ -219,9 +220,9 @@ class A2UIPayload(BaseModel):
                 continue  # tipo desconhecido — já bloqueado em Component.validate
 
             # 1. Props validation
-            if spec.props_schema is not None:
+            if spec.props_validator is not None:
                 try:
-                    jsonschema.validate(props, _make_schema_with_defs(spec.props_schema))
+                    spec.props_validator.validate(props)
                 except jsonschema.ValidationError as e:
                     raise ValueError(
                         f"component {c.id!r} ({type_name}): invalid props — {e.message}"
@@ -237,13 +238,13 @@ class A2UIPayload(BaseModel):
                     raise ValueError(
                         f"component {c.id!r} ({type_name}): {e}"
                     ) from e
-                if spec.data_schema is not None:
+                if spec.data_validator is not None:
                     submodel = _resolve_path(data_model, path)
                     try:
-                        jsonschema.validate(submodel, spec.data_schema)
+                        spec.data_validator.validate(submodel)
                     except jsonschema.ValidationError as e:
-                        # Include the JSON path to the offending field so error
-                        # messages like "frequency: 'x' is not valid" are readable.
+                        # Inclui o caminho JSON do campo ofensor pra mensagens
+                        # legíveis como "[frequency] 'x' is not one of [...]".
                         field_path = "/".join(str(p) for p in e.absolute_path)
                         location = f"[{field_path}] " if field_path else ""
                         raise ValueError(
