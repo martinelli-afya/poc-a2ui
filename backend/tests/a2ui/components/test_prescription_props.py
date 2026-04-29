@@ -44,6 +44,7 @@ def test_constants_are_non_empty_tuples_of_strings():
     for const in (FREQUENCIES, ROUTES, DOSE_UNITS, DURATION_UNITS):
         assert isinstance(const, tuple)
         assert len(const) > 0
+        assert len(const) == len(set(const)), f"duplicates in {const!r}"
         for item in const:
             assert isinstance(item, str)
             assert item.strip() == item

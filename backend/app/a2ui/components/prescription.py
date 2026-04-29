@@ -12,10 +12,10 @@ fonte única; o system prompt as interpola e o frontend espelha
 manualmente (ADR 0003).
 """
 from __future__ import annotations
-from typing import Any
+from typing import Any  # noqa: F401  # usado em Task 5 (validate_data)
 from pydantic import BaseModel, ConfigDict
 
-from app.a2ui.components import ComponentSpec
+from app.a2ui.components import ComponentSpec  # noqa: F401  # usado em Task 6 (SPEC)
 from app.a2ui.schema import ValuePath
 
 
