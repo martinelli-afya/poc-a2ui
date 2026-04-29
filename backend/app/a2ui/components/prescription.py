@@ -12,6 +12,7 @@ fonte única; o system prompt as interpola e o frontend espelha
 manualmente (ADR 0003).
 """
 from __future__ import annotations
+import math
 from typing import Any
 from pydantic import BaseModel, ConfigDict
 
@@ -138,6 +139,8 @@ def validate_data(submodel: Any) -> None:
     if dose is not None:
         if isinstance(dose, bool) or not isinstance(dose, (int, float)):
             raise ValueError(f"Prescription.dose must be a number, got {dose!r}")
+        if not math.isfinite(dose):
+            raise ValueError(f"Prescription.dose must be a finite number, got {dose!r}")
         if dose <= 0:
             raise ValueError(f"Prescription.dose must be > 0, got {dose}")
 
@@ -147,6 +150,10 @@ def validate_data(submodel: Any) -> None:
         if isinstance(duration, bool) or not isinstance(duration, (int, float)):
             raise ValueError(
                 f"Prescription.duration must be a number, got {duration!r}"
+            )
+        if not math.isfinite(duration):
+            raise ValueError(
+                f"Prescription.duration must be a finite number, got {duration!r}"
             )
         if duration <= 0:
             raise ValueError(f"Prescription.duration must be > 0, got {duration}")

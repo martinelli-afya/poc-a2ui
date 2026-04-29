@@ -72,15 +72,17 @@ def test_rejects_invalid_route():
 def test_rejects_invalid_dose_unit():
     bad = _full_valid()
     bad["doseUnit"] = "litros"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as exc:
         validate_data(bad)
+    assert "doseUnit" in str(exc.value)
 
 
 def test_rejects_invalid_duration_unit():
     bad = _full_valid()
     bad["durationUnit"] = "anos"
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as exc:
         validate_data(bad)
+    assert "durationUnit" in str(exc.value)
 
 
 def test_rejects_dose_zero_or_negative():
@@ -122,6 +124,47 @@ def test_accepts_dose_as_float():
     bad = _full_valid()
     bad["dose"] = 0.5
     validate_data(bad)
+
+
+def test_accepts_duration_as_float():
+    bad = _full_valid()
+    bad["duration"] = 1.5
+    validate_data(bad)
+
+
+def test_rejects_dose_bool():
+    bad = _full_valid()
+    bad["dose"] = True
+    with pytest.raises(ValueError):
+        validate_data(bad)
+
+
+def test_rejects_duration_bool():
+    bad = _full_valid()
+    bad["duration"] = False
+    with pytest.raises(ValueError):
+        validate_data(bad)
+
+
+def test_rejects_dose_nan_or_inf():
+    bad = _full_valid()
+    bad["dose"] = float("nan")
+    with pytest.raises(ValueError) as exc:
+        validate_data(bad)
+    assert "dose" in str(exc.value)
+    bad["dose"] = float("inf")
+    with pytest.raises(ValueError):
+        validate_data(bad)
+
+
+def test_rejects_duration_nan_or_inf():
+    bad = _full_valid()
+    bad["duration"] = float("nan")
+    with pytest.raises(ValueError):
+        validate_data(bad)
+    bad["duration"] = float("inf")
+    with pytest.raises(ValueError):
+        validate_data(bad)
 
 
 def test_rejects_dose_non_number():
