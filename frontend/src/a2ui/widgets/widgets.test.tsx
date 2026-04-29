@@ -63,3 +63,54 @@ describe('full form render and submission', () => {
     expect(dataModel.sexo).toBe('M')
   })
 })
+
+describe('Prescription rendering through Renderer', () => {
+  const payload: A2UIPayload = {
+    a2ui_version: '0.8',
+    surfaceId: 'rx-1',
+    surfaceUpdate: {
+      components: [
+        { id: 'root', component: { Column: { children: ['rx', 'submit'] } } },
+        { id: 'rx', component: { Prescription: { value: { path: '/prescription' } } } },
+        { id: 'submit', component: { Button: { child: 'lbl', action: { name: 'submit_form' } } } },
+        { id: 'lbl', component: { Text: { text: 'Salvar' } } },
+      ],
+    },
+    dataModelUpdate: {
+      prescription: {
+        medication: 'Amoxicilina',
+        dose: 500, doseUnit: 'mg',
+        frequency: '3x ao dia (8/8h)',
+        route: 'Oral',
+        duration: 7, durationUnit: 'dias',
+      },
+    },
+    beginRendering: { surfaceId: 'rx-1', root: 'root' },
+  }
+
+  it('renders the Prescription widget without falling into the placeholder', () => {
+    render(<Renderer payload={payload} onSubmit={() => {}} />)
+    expect(screen.getByLabelText(/Medicamento/)).toHaveValue('Amoxicilina')
+    expect(screen.getByText(/Prescrição médica/)).toBeInTheDocument()
+    // Sanity: o placeholder vermelho de "componente desconhecido" não está presente
+    expect(screen.queryByText(/não suportado nesta versão/)).not.toBeInTheDocument()
+  })
+
+  it('emits the full sub-object on submit', async () => {
+    const onSubmit = vi.fn()
+    render(<Renderer payload={payload} onSubmit={onSubmit} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(onSubmit).toHaveBeenCalledOnce()
+    const [actionName, dataModel] = onSubmit.mock.calls[0]
+    expect(actionName).toBe('submit_form')
+    expect(dataModel).toEqual({
+      prescription: {
+        medication: 'Amoxicilina',
+        dose: 500, doseUnit: 'mg',
+        frequency: '3x ao dia (8/8h)',
+        route: 'Oral',
+        duration: 7, durationUnit: 'dias',
+      },
+    })
+  })
+})

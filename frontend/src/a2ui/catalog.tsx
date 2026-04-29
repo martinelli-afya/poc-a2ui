@@ -9,6 +9,7 @@ import { RadioGroupField } from './widgets/RadioGroupField'
 import { CheckboxField } from './widgets/CheckboxField'
 import { DateTimeField } from './widgets/DateTimeField'
 import { ButtonAction } from './widgets/ButtonAction'
+import { Prescription } from './widgets/Prescription'
 
 export type WidgetProps<P = unknown> = {
   id: string
@@ -38,6 +39,7 @@ export const CATALOG: Record<string, WidgetComponent> = {
   Checkbox: CheckboxField as WidgetComponent,
   DateTimeInput: DateTimeField as WidgetComponent,
   Button: ButtonAction as WidgetComponent,
+  Prescription: Prescription as WidgetComponent,
 }
 
 export function getWidget(component: Component): WidgetComponent | null {
