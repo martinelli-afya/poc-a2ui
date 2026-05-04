@@ -10,6 +10,26 @@ em texto ou gerar um formulário interativo (anamnese, prescrição etc.)
 que aparece dentro do chat. O médico preenche o form, o agente recebe
 os valores e continua a conversa.
 
+## Tipos de formulário
+
+A LLM gera dois tipos de form, com graus diferentes de estruturação:
+
+- **Ad-hoc (ex.: anamnese)** — campos escolhidos pela LLM em runtime,
+  montados com primitivos A2UI (`TextField`, `Select`, `Column`...).
+  Flexível, mas sem schema fixo nem vocabulário controlado: cada
+  anamnese pode ter campos diferentes.
+- **Componente de domínio (ex.: prescrição)** — definido em
+  `catalog/v0_8/catalog.json` com schema fixo, allowlists (frequências,
+  vias, unidades de dose) e validação semântica no backend.
+  Determinístico: sempre os mesmos campos, sempre os mesmos vocabulários.
+
+Exemplos de pergunta que o médico pode digitar no chat:
+
+- **Anamnese (ad-hoc)**: _"monta uma anamnese pra paciente cardiopata
+  de 58 anos com dor torácica"_
+- **Prescrição (componente tipado)**: _"prescreve amoxicilina 500mg
+  de 8 em 8 horas por 7 dias"_
+
 ## Stack
 
 - **Backend**: Python 3.12 · FastAPI · LangChain · OpenAI
