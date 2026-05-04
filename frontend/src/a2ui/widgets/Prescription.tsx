@@ -8,42 +8,19 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useFormStateValue } from '../FormState'
+import { getEnum, getRequiredOnSubmit } from '../catalog_loader'
 import type { WidgetProps } from '../catalog'
 import type { PrescriptionProps } from '../types'
 
 /**
- * Listas controladas espelhando backend/app/a2ui/components/prescription.py.
- * ADR 0003 documenta que catálogo backend↔frontend é sincronizado
- * manualmente; o mesmo se aplica a estas listas.
+ * Listas controladas vêm do catálogo JSON em runtime — single source
+ * of truth com o backend (que valida payloads contra os mesmos enums).
  */
-export const PRESCRIPTION_FREQUENCIES = [
-  '1x ao dia',
-  '2x ao dia (12/12h)',
-  '3x ao dia (8/8h)',
-  '4x ao dia (6/6h)',
-  'de 4 em 4 horas',
-  'SOS (se necessário)',
-  'dose única',
-] as const
-
-export const PRESCRIPTION_ROUTES = [
-  'Oral',
-  'Sublingual',
-  'Endovenosa (IV)',
-  'Intramuscular (IM)',
-  'Subcutânea (SC)',
-  'Tópica',
-  'Inalatória',
-  'Retal',
-] as const
-
-export const PRESCRIPTION_DOSE_UNITS = [
-  'mg', 'g', 'mcg', 'ml', 'UI', 'gotas', 'comprimido(s)',
-] as const
-
-export const PRESCRIPTION_DURATION_UNITS = [
-  'dias', 'semanas', 'meses', 'uso contínuo',
-] as const
+const FREQUENCIES = getEnum('Prescription', 'frequency')
+const ROUTES = getEnum('Prescription', 'route')
+const DOSE_UNITS = getEnum('Prescription', 'doseUnit')
+const DURATION_UNITS = getEnum('Prescription', 'durationUnit')
+const REQUIRED_KEYS = new Set(getRequiredOnSubmit('Prescription'))
 
 type Sub = {
   medication?: string
@@ -57,6 +34,10 @@ type Sub = {
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function RequiredMark({ field }: { field: string }) {
+  return REQUIRED_KEYS.has(field) ? <span className="text-red-600"> *</span> : null
 }
 
 export function Prescription({ id, props, formState }: WidgetProps<PrescriptionProps>) {
@@ -74,11 +55,11 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
 
       <div className="space-y-1">
         <Label htmlFor={`${id}-medication`}>
-          Medicamento<span className="text-red-600"> *</span>
+          Medicamento<RequiredMark field="medication" />
         </Label>
         <Input
           id={`${id}-medication`}
-          required
+          required={REQUIRED_KEYS.has('medication')}
           value={sub.medication ?? ''}
           onChange={(e) => updateKey('medication', e.target.value)}
         />
@@ -87,12 +68,12 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
       <div className="flex gap-2">
         <div className="flex-1 space-y-1">
           <Label htmlFor={`${id}-dose`}>
-            Dose<span className="text-red-600"> *</span>
+            Dose<RequiredMark field="dose" />
           </Label>
           <Input
             id={`${id}-dose`}
             type="number"
-            required
+            required={REQUIRED_KEYS.has('dose')}
             value={sub.dose ?? ''}
             onChange={(e) => {
               const raw = e.target.value
@@ -107,7 +88,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
         </div>
         <div className="w-32 space-y-1">
           <Label htmlFor={`${id}-doseUnit`}>
-            Unidade<span className="text-red-600"> *</span>
+            Unidade<RequiredMark field="doseUnit" />
           </Label>
           <Select
             value={sub.doseUnit ?? undefined}
@@ -117,7 +98,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
-              {PRESCRIPTION_DOSE_UNITS.map((u) => (
+              {DOSE_UNITS.map((u) => (
                 <SelectItem key={u} value={u}>{u}</SelectItem>
               ))}
             </SelectContent>
@@ -127,7 +108,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
 
       <div className="space-y-1">
         <Label htmlFor={`${id}-frequency`}>
-          Frequência<span className="text-red-600"> *</span>
+          Frequência<RequiredMark field="frequency" />
         </Label>
         <Select
           value={sub.frequency ?? undefined}
@@ -137,7 +118,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
             <SelectValue placeholder="Selecione..." />
           </SelectTrigger>
           <SelectContent>
-            {PRESCRIPTION_FREQUENCIES.map((f) => (
+            {FREQUENCIES.map((f) => (
               <SelectItem key={f} value={f}>{f}</SelectItem>
             ))}
           </SelectContent>
@@ -146,7 +127,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
 
       <div className="space-y-1">
         <Label htmlFor={`${id}-route`}>
-          Via<span className="text-red-600"> *</span>
+          Via<RequiredMark field="route" />
         </Label>
         <Select
           value={sub.route ?? undefined}
@@ -156,7 +137,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
             <SelectValue placeholder="Selecione..." />
           </SelectTrigger>
           <SelectContent>
-            {PRESCRIPTION_ROUTES.map((r) => (
+            {ROUTES.map((r) => (
               <SelectItem key={r} value={r}>{r}</SelectItem>
             ))}
           </SelectContent>
@@ -191,7 +172,7 @@ export function Prescription({ id, props, formState }: WidgetProps<PrescriptionP
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
-              {PRESCRIPTION_DURATION_UNITS.map((u) => (
+              {DURATION_UNITS.map((u) => (
                 <SelectItem key={u} value={u}>{u}</SelectItem>
               ))}
             </SelectContent>

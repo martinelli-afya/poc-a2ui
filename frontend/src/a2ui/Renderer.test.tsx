@@ -23,7 +23,6 @@ describe('Renderer', () => {
       surfaceUpdate: {
         components: [
           { id: 'root', component: { Column: { children: ['mystery'] } } },
-          // @ts-expect-error – intentionally unknown type for this test
           { id: 'mystery', component: { UnknownWidget: { foo: 'bar' } } },
         ],
       },

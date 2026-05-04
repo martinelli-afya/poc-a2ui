@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "version": "0.8",
+  "$defs": {
+    "ValuePath": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^/[a-zA-Z_][a-zA-Z0-9_]*(/[a-zA-Z_][a-zA-Z0-9_]*)*$"
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "Option": {
+      "type": "object",
+      "properties": {
+        "value": { "type": "string" },
+        "label": { "type": "string" }
+      },
+      "required": ["value", "label"]
+    }
+  },
+  "components": {
+    "Column": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "children": { "type": "array", "items": { "type": "string" } }
+        },
+        "required": ["children"],
+        "additionalProperties": false
+      }
+    },
+    "Text": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string" },
+          "variant": { "enum": ["body", "heading"] }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    },
+    "TextField": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "multiline": { "type": "boolean" },
+          "required": { "type": "boolean" },
+          "placeholder": { "type": "string" }
+        },
+        "required": ["label", "value"],
+        "additionalProperties": false
+      }
+    },
+    "NumberInput": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "min": { "type": "number" },
+          "max": { "type": "number" },
+          "required": { "type": "boolean" }
+        },
+        "required": ["label", "value"],
+        "additionalProperties": false
+      }
+    },
+    "Select": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "options": { "type": "array", "items": { "$ref": "#/$defs/Option" } },
+          "required": { "type": "boolean" }
+        },
+        "required": ["label", "value", "options"],
+        "additionalProperties": false
+      }
+    },
+    "RadioGroup": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "options": { "type": "array", "items": { "$ref": "#/$defs/Option" } },
+          "required": { "type": "boolean" }
+        },
+        "required": ["label", "value", "options"],
+        "additionalProperties": false
+      }
+    },
+    "Checkbox": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "options": { "type": "array", "items": { "$ref": "#/$defs/Option" } },
+          "required": { "type": "boolean" }
+        },
+        "required": ["label", "value"],
+        "additionalProperties": false
+      }
+    },
+    "DateTimeInput": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "enable_date": { "type": "boolean" },
+          "enable_time": { "type": "boolean" }
+        },
+        "required": ["label", "value"],
+        "additionalProperties": false
+      }
+    },
+    "Button": {
+      "props": {
+        "type": "object",
+        "properties": {
+          "child": { "type": "string" },
+          "action": {
+            "type": "object",
+            "properties": { "name": { "type": "string" } },
+            "required": ["name"]
+          }
+        },
+        "required": ["child", "action"],
+        "additionalProperties": false
+      }
+    },
+    "Prescription": {
+      "description": "Componente de domínio: prescrição médica (1 medicamento por formulário).",
+      "props": {
+        "type": "object",
+        "properties": {
+          "value": { "$ref": "#/$defs/ValuePath" },
+          "label": { "type": "string", "default": "Prescrição médica" }
+        },
+        "required": ["value"],
+        "additionalProperties": false
+      },
+      "data": {
+        "type": "object",
+        "properties": {
+          "medication": { "type": "string" },
+          "dose": { "type": "number", "exclusiveMinimum": 0 },
+          "doseUnit": {
+            "type": "string",
+            "enum": ["mg", "g", "mcg", "ml", "UI", "gotas", "comprimido(s)"]
+          },
+          "frequency": {
+            "type": "string",
+            "enum": [
+              "1x ao dia",
+              "2x ao dia (12/12h)",
+              "3x ao dia (8/8h)",
+              "4x ao dia (6/6h)",
+              "de 4 em 4 horas",
+              "SOS (se necessário)",
+              "dose única"
+            ]
+          },
+          "route": {
+            "type": "string",
+            "enum": [
+              "Oral",
+              "Sublingual",
+              "Endovenosa (IV)",
+              "Intramuscular (IM)",
+              "Subcutânea (SC)",
+              "Tópica",
+              "Inalatória",
+              "Retal"
+            ]
+          },
+          "duration": {
+            "oneOf": [
+              { "type": "number", "exclusiveMinimum": 0 },
+              { "type": "null" }
+            ]
+          },
+          "durationUnit": {
+            "oneOf": [
+              { "type": "string", "enum": ["dias", "semanas", "meses", "uso contínuo"] },
+              { "type": "null" }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "requiredOnSubmit": ["medication", "dose", "doseUnit", "frequency", "route"],
+      "examples": [
+        {
+          "userMessage": "monta uma prescrição de amoxicilina 500mg pra ITU adulta",
+          "payload": {
+            "a2ui_version": "0.8",
+            "surfaceId": "rx-amox-1",
+            "surfaceUpdate": {
+              "components": [
+                { "id": "root", "component": { "Column": { "children": ["rx", "submit"] } } },
+                { "id": "rx", "component": { "Prescription": { "value": { "path": "/prescription" } } } },
+                { "id": "submit", "component": { "Button": { "child": "lbl", "action": { "name": "submit_form" } } } },
+                { "id": "lbl", "component": { "Text": { "text": "Salvar prescrição" } } }
+              ]
+            },
+            "dataModelUpdate": {
+              "prescription": {
+                "medication": "Amoxicilina",
+                "dose": 500, "doseUnit": "mg",
+                "frequency": "3x ao dia (8/8h)",
+                "route": "Oral",
+                "duration": 7, "durationUnit": "dias"
+              }
+            },
+            "beginRendering": { "surfaceId": "rx-amox-1", "root": "root" }
+          }
+        }
+      ]
+    }
+  }
+}

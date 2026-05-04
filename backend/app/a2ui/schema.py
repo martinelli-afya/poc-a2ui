@@ -1,11 +1,21 @@
-"""Pydantic schema do subset A2UI v0.8 implementado no POC.
+"""Schema A2UI do POC com validação em duas camadas.
 
 Spec base: https://a2ui.org/ (v0.8 stable)
 
+Camadas:
+- **Pydantic** (este módulo): valida o **envelope** A2UI — shape do
+  ``A2UIPayload``, ``Component``, ``ValuePath``, refs entre IDs,
+  ciclos no grafo. Estrutura de transporte do protocolo.
+- **jsonschema** (delegado em ``validate_graph`` ao
+  ``ComponentSpec``): valida o **conteúdo** dos componentes — props
+  e sub-objeto no dataModel, contra os schemas declarados em
+  ``catalog/v0_8/catalog.json``.
+
 Diferenças do v0.8 oficial:
-- Apenas 9 component types (ver `catalog.py`).
-- `dataModelUpdate` aceita só objeto plano (sem JSON pointer aninhado).
-- Sem `dataModelUpdate` parcial — sempre full state.
+- Catálogo restrito (10 components — ver ``catalog/v0_8/catalog.json``).
+- ``dataModelUpdate`` em geral é objeto plano; componentes de
+  domínio usam sub-objeto canônico no path declarado.
+- Sem ``dataModelUpdate`` parcial — sempre full state.
 """
 from typing import Any, Literal
 from pydantic import BaseModel, Field, model_validator
@@ -193,16 +203,16 @@ class A2UIPayload(BaseModel):
                     stack.append((nbr, False))
 
         # Validação por componente (delegada ao ComponentSpec).
-        # Roda só no caminho de geração (LLM → A2UIPayload.model_validate);
-        # submissões do médico não passam por aqui.
-        from app.a2ui.catalog import COMPONENT_REGISTRY  # local import: evita ciclo
-        from pydantic import ValidationError as _PydanticValidationError
+        # Sprint 2: usa jsonschema validators pré-construídos (no loader)
+        # em vez de Pydantic/validate_data. Roda só no caminho de geração
+        # (LLM → A2UIPayload.model_validate); submissões do médico não
+        # passam por aqui. A validação de presença de path
+        # (_validate_path_exists) aplica a TODOS os componentes com
+        # `value: {path}`, incluindo primitivos.
+        import jsonschema  # local import: lib pesada, evita custo no boot
+        from app.a2ui.catalog import COMPONENT_REGISTRY  # local: evita ciclo
+
         data_model = self.dataModelUpdate
-        # Fail-fast: ao primeiro componente inválido, levanta e o caller
-        # (output_parser → retry da LLM) recebe o erro. A LLM corrige um
-        # de cada vez nas iterações de retry.
-        # A validação de presença de path (_validate_path_exists) aplica
-        # a TODOS os componentes com `value: {path}`, incluindo primitivos.
         for c in components:
             type_name, props = next(iter(c.component.items()))
             spec = COMPONENT_REGISTRY.get(type_name)
@@ -210,31 +220,35 @@ class A2UIPayload(BaseModel):
                 continue  # tipo desconhecido — já bloqueado em Component.validate
 
             # 1. Props validation
-            if spec.props_model is not None:
+            if spec.props_validator is not None:
                 try:
-                    spec.props_model.model_validate(props)
-                except _PydanticValidationError as e:
+                    spec.props_validator.validate(props)
+                except jsonschema.ValidationError as e:
                     raise ValueError(
-                        f"component {c.id!r} ({type_name}): invalid props — {e}"
+                        f"component {c.id!r} ({type_name}): invalid props — {e.message}"
                     ) from e
 
             # 2. Path existence + data validation
             value_prop = props.get("value") if isinstance(props, dict) else None
             if isinstance(value_prop, dict) and "path" in value_prop:
                 path = value_prop["path"]
-                # presença sempre exigida quando há value.path
                 try:
                     _validate_path_exists(data_model, path)
                 except ValueError as e:
                     raise ValueError(
                         f"component {c.id!r} ({type_name}): {e}"
                     ) from e
-                if spec.validate_data is not None:
+                if spec.data_validator is not None:
                     submodel = _resolve_path(data_model, path)
                     try:
-                        spec.validate_data(submodel)
-                    except ValueError as e:
+                        spec.data_validator.validate(submodel)
+                    except jsonschema.ValidationError as e:
+                        # Inclui o caminho JSON do campo ofensor pra mensagens
+                        # legíveis como "[frequency] 'x' is not one of [...]".
+                        field_path = "/".join(str(p) for p in e.absolute_path)
+                        location = f"[{field_path}] " if field_path else ""
                         raise ValueError(
-                            f"component {c.id!r} ({type_name}) at {path!r}: {e}"
+                            f"component {c.id!r} ({type_name}) at {path!r}: "
+                            f"{location}{e.message}"
                         ) from e
         return self

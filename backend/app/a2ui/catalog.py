@@ -1,19 +1,18 @@
 """Catálogo único de tipos A2UI permitidos no POC.
 
-Toda decisão de "qual componente é válido" passa por aqui. O frontend
-tem um arquivo equivalente (`frontend/src/a2ui/catalog.tsx`) que **deve
-ficar em sincronia** com este — ver ADR 0003.
+Source of truth: ``catalog/v0_8/catalog.json``. Este módulo é shim
+preservando os imports antigos (``from app.a2ui.catalog import
+ALLOWED_COMPONENT_TYPES, COMPONENT_REGISTRY, A2UI_VERSION``).
 
-A partir de 2026-04-29 o catálogo é um registry tipado:
-``COMPONENT_REGISTRY: dict[str, ComponentSpec]``. ``ALLOWED_COMPONENT_TYPES``
-continua exportado como ``frozenset[str]`` derivado para
-compatibilidade com imports existentes.
+Frontend tem o equivalente em ``frontend/src/a2ui/catalog_loader.ts``
+que lê o **mesmo arquivo JSON** — drift entre back e front é
+impossível por construção.
 """
-from typing import Final
+from app.a2ui.catalog_loader import (
+    A2UI_VERSION,
+    ALLOWED_COMPONENT_TYPES,
+    CATALOG,
+    COMPONENT_REGISTRY,
+)
 
-from app.a2ui.components import REGISTRY as COMPONENT_REGISTRY
-
-
-ALLOWED_COMPONENT_TYPES: Final[frozenset[str]] = frozenset(COMPONENT_REGISTRY.keys())
-
-A2UI_VERSION: Final[str] = "0.8"
+__all__ = ["A2UI_VERSION", "ALLOWED_COMPONENT_TYPES", "CATALOG", "COMPONENT_REGISTRY"]
