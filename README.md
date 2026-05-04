@@ -37,6 +37,7 @@ make dev
 
 - `backend/` — FastAPI + LangChain. Detalhes: [`backend/README.md`](backend/README.md)
 - `frontend/` — React + renderer A2UI. Detalhes: [`frontend/README.md`](frontend/README.md)
+- `catalog/v0_8/catalog.json` — catálogo de componentes A2UI em JSON Schema (fonte única consumida por back e front)
 - `docs/` — documentação:
   - [`architecture.md`](docs/architecture.md) — visão de alto nível
   - [`a2ui-protocol.md`](docs/a2ui-protocol.md) — o que é A2UI e qual subset usamos
